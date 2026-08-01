@@ -794,6 +794,7 @@ class ComposerStaticInit00583624ac76bc4984997f16ab861c1e
         'App\\Http\\Middleware\\CheckUserLocked' => __DIR__ . '/../..' . '/app/Http/Middleware/CheckUserLocked.php',
         'App\\Http\\Middleware\\TrackVisitors' => __DIR__ . '/../..' . '/app/Http/Middleware/TrackVisitors.php',
         'App\\Jobs\\SendWhatsAppNotification' => __DIR__ . '/../..' . '/app/Jobs/SendWhatsAppNotification.php',
+        'App\\Livewire\\Customer\\Auth\\ForgotPassword' => __DIR__ . '/../..' . '/app/Livewire/Customer/Auth/ForgotPassword.php',
         'App\\Livewire\\Customer\\Auth\\Login' => __DIR__ . '/../..' . '/app/Livewire/Customer/Auth/Login.php',
         'App\\Livewire\\Customer\\Auth\\Register' => __DIR__ . '/../..' . '/app/Livewire/Customer/Auth/Register.php',
         'App\\Livewire\\Customer\\LandingPage' => __DIR__ . '/../..' . '/app/Livewire/Customer/LandingPage.php',

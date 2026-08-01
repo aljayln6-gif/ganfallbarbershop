@@ -80,7 +80,6 @@ class PemasukanToko extends Page implements HasForms, HasTable
                     ->options([
                         'cash' => 'Cash (Tunai)',
                         'qris' => 'QRIS Kasir',
-                        'midtrans' => 'Payment Gateway',
                     ])
                     ->placeholder('Semua Metode')
                     ->reactive(),
@@ -144,13 +143,11 @@ class PemasukanToko extends Page implements HasForms, HasTable
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'cash' => 'Cash (Tunai)',
                         'qris' => 'QRIS Kasir',
-                        'midtrans' => 'Payment Gateway',
                         default => $state ?? '-',
                     })
                     ->color(fn (?string $state): string => match ($state) {
                         'cash' => 'success',
                         'qris' => 'warning',
-                        'midtrans' => 'info',
                         default => 'gray',
                     }),
                 TextColumn::make('total_price')

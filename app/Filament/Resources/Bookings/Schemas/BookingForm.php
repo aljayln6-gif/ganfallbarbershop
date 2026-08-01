@@ -138,23 +138,13 @@ class BookingForm
                     ])
                     ->required(),
 
-                // Dropdown Pilihan Metode Pembayaran (Cash / QRIS / Midtrans)
+                // Dropdown Pilihan Metode Pembayaran (Cash / QRIS)
                 Select::make('payment_method')
                     ->label('Metode Pembayaran')
-                    ->options(function ($record) {
-                        if ($record && $record->payment_method === 'midtrans') {
-                            return [
-                                'midtrans' => 'Payment Gateway',
-                                'cash' => 'Cash (Tunai)',
-                                'qris' => 'QRIS (Kasir)',
-                            ];
-                        }
-
-                        return [
-                            'cash' => 'Cash (Tunai)',
-                            'qris' => 'QRIS (Kasir)',
-                        ];
-                    })
+                    ->options([
+                        'cash' => 'Cash (Tunai)',
+                        'qris' => 'QRIS (Kasir)',
+                    ])
                     ->default('cash')
                     ->native(false)
                     ->required(),

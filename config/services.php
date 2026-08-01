@@ -41,17 +41,13 @@ return [
 
     'watbiz' => [
         'token' => env('WATBIZ_API_TOKEN'),
+        'sender' => env('WATBIZ_SENDER'),
     ],
 
     'doku' => [
         'client_id' => env('DOKU_CLIENT_ID'),
         'secret_key' => env('DOKU_SECRET_KEY'),
-        'env' => env('DOKU_ENV', 'SANDBOX'),
+        'env' => env('DOKU_ENV', 'PRODUCTION'),
     ],
-
-    'midtrans' => [
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
-    ],
-
 ];
+

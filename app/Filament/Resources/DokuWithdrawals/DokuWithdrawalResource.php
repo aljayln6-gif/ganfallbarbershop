@@ -20,9 +20,9 @@ class DokuWithdrawalResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
 
-    protected static ?string $navigationLabel = 'Withdrawal Doku';
+    protected static ?string $navigationLabel = 'Withdrawal';
 
-    protected static ?string $pluralLabel = 'Withdrawal Doku';
+    protected static ?string $pluralLabel = 'Withdrawal';
 
     protected static ?string $modelLabel = 'Withdrawal';
 

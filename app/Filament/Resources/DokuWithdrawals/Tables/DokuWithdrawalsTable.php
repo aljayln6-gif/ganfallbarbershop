@@ -15,10 +15,6 @@ class DokuWithdrawalsTable
         return $table
             ->defaultSort('withdrawal_date', 'desc')
             ->columns([
-                TextColumn::make('withdrawal_date')
-                    ->label('Tgl. Pengajuan')
-                    ->date('d M Y')
-                    ->sortable(),
 
                 TextColumn::make('amount')
                     ->label('Jumlah Penarikan')

@@ -25,11 +25,18 @@ class BarberCutsWidget extends BaseWidget
                 $startDate = $this->filters['startDate'] ?? null;
                 $endDate = $this->filters['endDate'] ?? null;
 
+                if ($startDate) {
+                    $startDate = \Carbon\Carbon::parse($startDate)->format('Y-m-d');
+                }
+                if ($endDate) {
+                    $endDate = \Carbon\Carbon::parse($endDate)->format('Y-m-d');
+                }
+
                 return Barber::query()
                     ->withCount(['bookings' => function ($q) use ($startDate, $endDate) {
                         $q->where('status', 'completed')
-                            ->when($startDate, fn ($q) => $q->where('booking_date', '>=', $startDate))
-                            ->when($endDate, fn ($q) => $q->where('booking_date', '<=', $endDate));
+                            ->when($startDate, fn ($q) => $q->whereDate('booking_date', '>=', $startDate))
+                            ->when($endDate, fn ($q) => $q->whereDate('booking_date', '<=', $endDate));
                     }])
                     ->orderBy('bookings_count', 'desc');
             })

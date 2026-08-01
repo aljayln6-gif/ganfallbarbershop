@@ -105,16 +105,17 @@ class DokuCallbackController extends Controller
                     $barberName = $booking->barber?->name ?? 'Sembarang Barber';
                     $servicesText = $booking->services->pluck('name')->implode(', ');
 
-                    $pesanWA = "💈 *GANFALL BARBERSHOP* 💈\n\n".
-                               'Halo *'.$user->name."*, Pembayaran online Anda sukses diverifikasi! 🎉\n\n".
-                               "*Detail Reservasi Terkonfirmasi:*\n".
-                               'Kode Booking: #'.$booking->id."\n".
-                               '💇 Layanan: '.$servicesText."\n".
-                               '💈 Barber: '.$barberName."\n".
-                               '📅 Tanggal: *'.date('d F Y', strtotime($booking->booking_date))."*\n".
-                               '⏰ Jam Kedatangan: *'.date('H:i', strtotime($booking->start_time))."* WIB\n".
-                               '💵 Total: Rp '.number_format($booking->total_price, 0, ',', '.')." (LUNAS via Online Payment/DOKU)\n\n".
-                               'Harap datang tepat waktu. Level Up Your Look! 💈';
+                    $pesanWA = "*GANFALL BARBERSHOP*\n\n".
+                               "Halo " . $user->name . ", pembayaran reservasi via web Anda telah berhasil.\n\n".
+                               "*Detail Reservasi:*\n".
+                               "No Reservasi: GNFL" . date('md', strtotime($booking->booking_date)) . " - " . $booking->id . "\n".
+                               "Pelanggan: " . $user->name . "\n".
+                               "Layanan: " . $servicesText . "\n".
+                               "Barberman: " . $barberName . "\n".
+                               "Tanggal: " . date('d F Y', strtotime($booking->booking_date)) . "\n".
+                               "Jam: " . date('H:i', strtotime($booking->start_time)) . " WIB\n".
+                               "Total Biaya: Rp " . number_format($booking->total_price, 0, ',', '.') . "\n\n".
+                               "Metode Pembayaran: Online Payment (LUNAS).";
 
                     SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
                 }
@@ -124,10 +125,11 @@ class DokuCallbackController extends Controller
                     $admins = \App\Models\User::where('role', 'admin')->get();
                     if ($admins->isNotEmpty()) {
                         $timeFormatted = $booking->start_time ? date('H:i', strtotime($booking->start_time)) : '';
+                        $dateFormatted = $booking->booking_date ? date('d M Y', strtotime($booking->booking_date)) : '';
                         $customerName = $user ? $user->name : 'Pelanggan';
                         \Filament\Notifications\Notification::make()
                             ->title('Pembayaran DOKU Berhasil')
-                            ->body("Pelanggan **{$customerName}** telah membayar lunas untuk jadwal pukul {$timeFormatted}.")
+                            ->body("Pelanggan **{$customerName}** telah membayar lunas untuk jadwal tanggal {$dateFormatted} pukul {$timeFormatted}.")
                             ->icon('heroicon-o-check-circle')
                             ->iconColor('success')
                             ->color('success')

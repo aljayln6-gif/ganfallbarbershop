@@ -93,40 +93,7 @@ new class extends Component {
                             </div>
                         </div>
 
-                        {{-- TOMBOL NOTIFIKASI WHATSAPP KE ADMIN --}}
-                        <div class="mt-4 pt-4 border-t border-slate-700/60 flex flex-col gap-2">
-                            @php
-                                $servicesText = $booking->services->pluck('name')->implode(', ');
-                                $barberName = $booking->barber?->name ?? 'Sembarang Barber';
-                                $dateFormatted = date('d F Y', strtotime($booking->booking_date));
-                                $timeFormatted = date('H:i', strtotime($booking->start_time));
-                                $paymentMethodText = $booking->payment_method === 'cash' || strtolower($booking->payment_method) === 'cash' 
-                                    ? '*Bayar di Kasir* (Tunai/QRIS)' 
-                                    : '*' . ($booking->payment_method ?: 'Online Payment') . '*';
-                                
-                                $waMessage = "*GANFALL BARBERSHOP*\n\n" .
-                                             "Halo Ganfall, saya telah melakukan reservasi via web. \n\n" .
-                                             "*Detail Reservasi:*\n" .
-                                             "No Reservasi: GNFL0298 - " . $booking->id . "\n" .
-                                             "Pelanggan: *" . Auth::user()->name . "*\n" .
-                                             "Layanan: " . $servicesText . "\n" .
-                                             "Barberman: " . $barberName . "\n" .
-                                             "Tanggal: *" . $dateFormatted . "*\n" .
-                                             "Jam: *" . $timeFormatted . "* WIB\n" .
-                                             "Total Biaya: Rp " . number_format($booking->total_price, 0, ',', '.') . "\n\n" .
-                                             "Metode Pembayaran: " . $paymentMethodText . ".";
-                                             
-                                $waUrl = "https://wa.me/6285725272740?text=" . rawurlencode($waMessage);
-                            @endphp
-                            
-                            <a href="{{ $waUrl }}" target="_blank" 
-                               class="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg transition duration-200 shadow-md">
-                                <svg class="h-4 w-4 fill-current text-white shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008 0c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.625 1.451 5.403.002 9.775-4.366 9.777-9.778.002-2.622-1.017-5.086-2.87-6.938C16.312 2.036 13.856.993 11.233.993c-5.41 0-9.78 4.369-9.782 9.782-.002 1.83.487 3.62 1.417 5.187L1.87 21.14l5.378-1.41a9.71 9.71 0 0 0 4.626 1.451h-.002z"/>
-                                </svg>
-                                <span>Kirim Notif ke WA Admin</span>
-                            </a>
-                        </div>
+
 
                         {{-- SEKSI FORM TESTIMONI --}}
                         @if(strtolower($booking->payment_status) === 'paid')

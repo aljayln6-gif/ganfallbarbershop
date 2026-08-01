@@ -79,7 +79,7 @@ $backToBarber = function() { $this->currentStep = 1; };
 $backToService = function() { $this->currentStep = 2; };
 $backToTime = function() { $this->currentStep = 3; };
 
-// 4. SUBMIT INTEGRATION (CASH & MIDTRANS WITH WHATSAPP)
+// 4. SUBMIT INTEGRATION (CASH & DOKU WITH WHATSAPP)
 $submitBooking = function() {
     if (!auth()->check()) {
         session()->flash('error', 'Kamu harus login terlebih dahulu untuk membuat booking!');
@@ -131,9 +131,10 @@ $submitBooking = function() {
                 $admins = \App\Models\User::where('role', 'admin')->get();
                 if ($admins->isNotEmpty()) {
                     $timeFormatted = $this->selectedTime ? date('H:i', strtotime($this->selectedTime)) : '';
+                    $dateFormatted = $this->selectedDate ? date('d M Y', strtotime($this->selectedDate)) : '';
                     \Filament\Notifications\Notification::make()
                         ->title('Booking Web Baru (Bayar di Kasir)')
-                        ->body("Pelanggan **" . auth()->user()->name . "** memesan jadwal pukul {$timeFormatted}.")
+                        ->body("Pelanggan **" . auth()->user()->name . "** memesan jadwal tanggal {$dateFormatted} pukul {$timeFormatted}.")
                         ->icon('heroicon-o-banknotes')
                         ->iconColor('success')
                         ->color('success')
@@ -165,37 +166,6 @@ $submitBooking = function() {
         Log::error('Booking process transaction error.', ['error' => $e->getMessage()]);
         session()->flash('error', 'Gagal memproses booking. Silakan coba beberapa saat lagi.');
         return;
-    }
-
-    if ($currentBooking) {
-        $bookingData = $currentBooking->load(['barber', 'services']);
-        
-        $serviceNames = $bookingData->services->pluck('name')->implode(', ');
-        $formattedPrice = 'Rp ' . number_format($bookingData->total_price, 0, ',', '.');
-        $formattedDate = date('d F Y', strtotime($this->selectedDate));
-
-        $messageText = "💈 *GANFALL BARBERSHOP* 💈\n\n" .
-                       "Halo *" . auth()->user()->name . "*, booking kamu via Website Ganfall Barbershop Berhasil Dibuat!\n\n" .
-                       "*Berikut adalah detail Booking kamu:*\n" .
-                       "📅 Tanggal: *" . $formattedDate . "*\n" .
-                       "⏰ Jam: Pukul *" . date('H:i', strtotime($this->selectedTime)) . "* WIB\n" .
-                       "💈 Barberman: " . ($bookingData->barber?->name ?? '-') . "\n" .
-                       "✂️ Layanan: " . $serviceNames . "\n" .
-                       "💵 Total Bayar: " . $formattedPrice;
-        
-        if ($this->paymentMethod === 'cash') {
-            $messageText .= " (Bayar langsung di Kasir setelah cukur)\n\n";
-        } else {
-            $messageText .= " (Metode Pembayaran: Online Payment/DOKU)\n\n";
-        }
-        
-        $messageText .= "Harap datang tepat waktu. Level Up Your Look";
-
-        if ($this->paymentMethod !== 'cash') {
-            $rawPhone = auth()->user()->phone ?? auth()->user()->phone_number ?? ''; 
-            \App\Jobs\SendWhatsAppNotification::dispatch($rawPhone, $messageText);
-        }
-
     }
 
     if ($this->paymentMethod === 'doku') {
@@ -345,7 +315,7 @@ $submitBooking = function() {
                     <label class="relative flex flex-col justify-between p-3.5 rounded-lg bg-[#1C2541] border transition duration-150 ease-in-out cursor-pointer hover:border-[#FF5A09]/50 select-none
                         {{ in_array($service->id, $selectedServices ?? []) ? 'border-[#FF5A09] ring-1 ring-[#FF5A09]/30' : 'border-slate-700/70' }}">
                         
-                        <input type="checkbox" wire:model.live="selectedServices" value="{{ $service->id }}" class="sr-only">
+                        <input type="checkbox" wire:model="selectedServices" value="{{ $service->id }}" wire:change="nextToTime" class="sr-only">
 
                         <div>
                             <div class="flex justify-between items-start gap-2">
@@ -385,12 +355,9 @@ $submitBooking = function() {
                 @endforeach
             </div>
 
-            <div class="mt-10 flex justify-between items-center gap-4">
+            <div class="mt-10 flex justify-start items-center gap-4">
                 <button wire:click="backToBarber" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
                     ← Kembali
-                </button>
-                <button wire:click="nextToTime" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
-                    Atur Jadwal <span class="group-hover:translate-x-1 transition-transform">➔</span>
                 </button>
             </div>
         @endif

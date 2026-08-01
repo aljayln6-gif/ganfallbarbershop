@@ -16,8 +16,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
-use Midtrans\Config;
-use Midtrans\Notification;
 
 /*
 |--------------------------------------------------------------------------
@@ -45,7 +43,7 @@ Route::middleware([TrackVisitors::class])->group(function () {
     Route::middleware(['guest', 'throttle:10,1'])->group(function () {
         Route::get('/login', Login::class)->name('login');
         Route::get('/register', Register::class)->name('register');
-        Volt::route('/forgot-password', 'customer.auth.forgot-password')->name('password.request');
+        Route::get('/forgot-password', \App\Livewire\Customer\Auth\ForgotPassword::class)->name('password.request');
     });
 
     // 3. CUSTOMER AREA
@@ -79,18 +77,17 @@ Route::middleware([TrackVisitors::class])->group(function () {
                     $barberName = $booking->barber?->name ?? 'Sembarang Barber';
                     $servicesText = $booking->services->pluck('name')->implode(', ');
 
-                    // Susun pesan teks WhatsApp
-                    $pesanWA = "💈 *GANFALL BARBERSHOP* 💈\n\n".
-                               'Halo *'.$user->name."*, Booking Anda berhasil dicatat sistem! 🎉\n\n".
-                               "*Detail Jadwal:* \n".
-                               'Kode Booking: #'.$booking->id."\n".
-                               '💇 Layanan: '.$servicesText."\n".
-                               '💈 Barber: '.$barberName."\n".
-                               '📅 Tanggal: *'.date('d F Y', strtotime($booking->booking_date))."*\n".
-                               '⏰ Jam Kedatangan: *'.date('H:i', strtotime($booking->start_time ?? now()))."* WIB\n".
-                               '💵 Total Biaya: Rp '.number_format($booking->total_price, 0, ',', '.')."\n\n".
-                               "💳 Metode Pembayaran: *Bayar di Kasir* (Tunai/QRIS).\n".
-                               'Harap datang tepat waktu. Level Up Your Look! 💈';
+                    $pesanWA = "*GANFALL BARBERSHOP*\n\n".
+                               "Halo " . $user->name . ", Anda telah melakukan reservasi via web.\n\n".
+                               "*Detail Reservasi:*\n".
+                               "No Reservasi: GNFL" . date('md', strtotime($booking->booking_date)) . " - " . $booking->id . "\n".
+                               "Pelanggan: *" . $user->name . "*\n".
+                               "Layanan: " . $servicesText . "\n".
+                               "Barberman: " . $barberName . "\n".
+                               "Tanggal: *" . date('d F Y', strtotime($booking->booking_date)) . "*\n".
+                               "Jam: *" . date('H:i', strtotime($booking->start_time ?? now())) . "* WIB\n".
+                               "Total Biaya: Rp " . number_format($booking->total_price, 0, ',', '.') . "\n\n".
+                               "Metode Pembayaran: *Bayar di Kasir (Tunai/QRIS)*.";
 
                     SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
                 } else {
@@ -121,103 +118,6 @@ Route::middleware([TrackVisitors::class])->group(function () {
 */
 Route::post('/api/doku-callback', [DokuCallbackController::class, 'handle'])->name('doku.callback');
 Route::get('/payment/checkout', [PaymentController::class, 'checkout'])->name('payment.checkout');
-
-/*
-|--------------------------------------------------------------------------
-| Midtrans Webhook / Callback Handler (Di luar Tracker agar tidak terhitung visitor)
-|--------------------------------------------------------------------------
-*/
-Route::post('/api/midtrans-callback', function (Request $request) {
-    Config::$serverKey = config('services.midtrans.server_key');
-    Config::$isProduction = config('services.midtrans.is_production', false);
-
-    try {
-        $notification = new Notification;
-    } catch (Exception $e) {
-        return response()->json(['message' => 'Invalid Notification Data'], 400);
-    }
-
-    $transactionStatus = $notification->transaction_status;
-    $orderId = $notification->order_id;
-
-    $exploded = explode('-', $orderId);
-    $bookingId = $exploded[1] ?? null;
-    $booking = Booking::with(['barber', 'services'])->find($bookingId);
-
-    if (! $booking) {
-        return response()->json(['message' => 'Booking data tidak ditemukan'], 444);
-    }
-
-    if ($transactionStatus == 'settlement' || $transactionStatus == 'capture') {
-        $paymentType = $notification->payment_type ?? 'midtrans';
-        $mappedMethod = match ($paymentType) {
-            'qris' => 'QRIS (Online)',
-            'gopay' => 'GoPay',
-            'shopeepay' => 'ShopeePay',
-            'bank_transfer' => 'Transfer Bank (VA)',
-            'cstore' => 'Gerai Retail',
-            default => 'Payment Gateway ('.ucwords(str_replace('_', ' ', $paymentType)).')',
-        };
-
-        $booking->update([
-            'payment_status' => 'paid',
-            'status' => 'confirmed',
-            'payment_method' => $mappedMethod,
-        ]);
-
-        $user = User::find($booking->user_id);
-        $rawPhone = $user?->phone ?? $user?->phone_number ?? null;
-
-        if ($user && $rawPhone) {
-            $barberName = $booking->barber?->name ?? 'Sembarang Barber';
-            $servicesText = $booking->services->pluck('name')->implode(', ');
-
-            $pesanWA = "💈 *GANFALL BARBERSHOP* 💈\n\n".
-                       'Halo *'.$user->name."*, Pembayaran online Anda sukses diverifikasi! 🎉\n\n".
-                       "*Detail Reservasi Terkonfirmasi:*\n".
-                       'Kode Booking: #'.$booking->id."\n".
-                       '💇 Layanan: '.$servicesText."\n".
-                       '💈 Barber: '.$barberName."\n".
-                       '📅 Tanggal: *'.date('d F Y', strtotime($booking->booking_date))."*\n".
-                       '⏰ Jam Kedatangan: *'.date('H:i', strtotime($booking->start_time))."* WIB\n".
-                       '💵 Total: Rp '.number_format($booking->total_price, 0, ',', '.')." (LUNAS via Online Payment)\n\n".
-                       'Harap datang tepat waktu. Level Up Your Look! 💈';
-
-            SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
-        }
-
-        // Kirim Notifikasi ke Admin via Filament
-        try {
-            $admins = \App\Models\User::where('role', 'admin')->get();
-            if ($admins->isNotEmpty()) {
-                $timeFormatted = $booking->start_time ? date('H:i', strtotime($booking->start_time)) : '';
-                $customerName = $user ? $user->name : 'Pelanggan';
-                \Filament\Notifications\Notification::make()
-                    ->title('Pembayaran Midtrans Berhasil')
-                    ->body("Pelanggan **{$customerName}** telah membayar lunas untuk jadwal pukul {$timeFormatted}.")
-                    ->icon('heroicon-o-check-circle')
-                    ->iconColor('success')
-                    ->color('success')
-                    ->sendToDatabase($admins);
-            }
-        } catch (Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Filament notification failed (Midtrans): ' . $e->getMessage());
-        }
-
-    } elseif ($transactionStatus == 'pending') {
-        $booking->update([
-            'payment_status' => 'unpaid',
-            'status' => 'pending',
-        ]);
-    } elseif (in_array($transactionStatus, ['deny', 'expire', 'cancel'])) {
-        $booking->update([
-            'payment_status' => 'unpaid',
-            'status' => 'canceled',
-        ]);
-    }
-
-    return response()->json(['message' => 'Callback Midtrans berhasil diproses!']);
-});
 
 /*
 |--------------------------------------------------------------------------

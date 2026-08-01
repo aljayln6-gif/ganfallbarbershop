@@ -36,6 +36,7 @@ class WhatsAppService
         }
 
         $token = config('services.watbiz.token');
+        $sender = config('services.watbiz.sender');
 
         // Jika token kosong, lakukan fallback ke logging
         if (empty($token)) {
@@ -44,18 +45,18 @@ class WhatsAppService
             return true;
         }
 
+        $payload = [
+            'number' => $target,
+            'message' => $message,
+            'sender' => $sender, // Menambahkan pengirim agar WatBiz tahu device mana yang dipakai
+            'device_id' => 0
+        ];
+
         try {
             $response = Http::withHeaders([
                 'Api-key' => $token,
                 'Accept' => 'application/json',
-            ])->timeout(15)->post('https://app.watbiz.com/api/whatsapp/send', [
-                'contact' => [
-                    [
-                        'number' => $target,
-                        'message' => $message,
-                    ],
-                ],
-            ]);
+            ])->timeout(15)->post('https://app.watbiz.com/api/v2/send-message', $payload);
 
             if ($response->successful()) {
                 Log::info("WhatsApp Service (WatBiz): Berhasil mengirim ke {$target}. Response: ".$response->body());

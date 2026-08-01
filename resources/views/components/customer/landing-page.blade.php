@@ -17,6 +17,7 @@
                 </div>
                 
                 <h1 class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1] md:leading-[0.95] text-white">
+                    <span class="sr-only">Ganfall Barbershop Salatiga - </span>
                     LEVEL UP <br>
                     <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#FF5A09] via-orange-400 to-amber-500">YOUR LOOK</span>
                 </h1>
@@ -26,23 +27,32 @@
                 </p>
                 
                 <div class="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 max-w-md mx-auto lg:max-w-none">
-                    {{-- KONDISIONAL TOMBOL BOOKING (PROTEKSI AKUN TERKUNCI) --}}
-                    <template x-if="isLocked">
-                        <button @click="alert('Akun anda telah di Non Aktif Ganfall Barbershop, Mohon hubungi admin.')" 
-                                class="w-full sm:w-auto text-center bg-slate-900 text-red-500 border border-red-500/30 font-extrabold px-8 py-4 rounded-2xl shadow-xl transition-all text-base md:text-lg cursor-pointer hover:bg-red-950/20">
-                            Booking Ditangguhkan
-                        </button>
-                    </template>
-                    
-                    <template x-if="!isLocked">
-                        <a href="{{ route('booking') }}" wire:navigate class="w-full sm:w-auto text-center bg-gradient-to-r from-[#FF5A09] to-orange-600 hover:from-orange-600 hover:to-[#FF5A09] text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl shadow-[#FF5A09]/20 transition-all duration-300 transform hover:-translate-y-1 text-base md:text-lg">
-                            Booking Sekarang
-                        </a>
-                    </template>
+                    @auth
+                        {{-- KONDISIONAL TOMBOL BOOKING (PROTEKSI AKUN TERKUNCI) --}}
+                        <template x-if="isLocked">
+                            <button @click="alert('Akun anda telah di Non Aktif Ganfall Barbershop, Mohon hubungi admin.')" 
+                                    class="w-full sm:w-auto text-center bg-slate-900 text-red-500 border border-red-500/30 font-extrabold px-8 py-4 rounded-2xl shadow-xl transition-all text-base md:text-lg cursor-pointer hover:bg-red-950/20">
+                                Booking Ditangguhkan
+                            </button>
+                        </template>
+                        
+                        <template x-if="!isLocked">
+                            <a href="{{ route('booking') }}" wire:navigate class="w-full sm:w-auto text-center bg-gradient-to-r from-[#FF5A09] to-orange-600 hover:from-orange-600 hover:to-[#FF5A09] text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl shadow-[#FF5A09]/20 transition-all duration-300 transform hover:-translate-y-1 text-base md:text-lg">
+                                Booking Sekarang
+                            </a>
+                        </template>
 
-                    <a href="#layanan" class="w-full sm:w-auto text-center text-slate-300 hover:text-white font-bold px-8 py-4 rounded-2xl border border-slate-800 hover:border-slate-700 bg-slate-900/40 backdrop-blur-sm transition-all text-sm md:text-base">
-                        Lihat Menu Layanan
-                    </a>
+                        <a href="#layanan" class="w-full sm:w-auto text-center text-[#FF5A09] hover:text-orange-600 font-bold px-8 py-4 rounded-2xl border border-white hover:border-slate-200 bg-white hover:bg-slate-100 transition-all text-sm md:text-base">
+                            Lihat Menu Layanan
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" wire:navigate class="w-full sm:w-auto text-center bg-gradient-to-r from-[#FF5A09] to-orange-600 hover:from-orange-600 hover:to-[#FF5A09] text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl shadow-[#FF5A09]/20 transition-all duration-300 transform hover:-translate-y-1 text-base md:text-lg">
+                            Masuk
+                        </a>
+                        <a href="{{ route('register') }}" wire:navigate class="w-full sm:w-auto text-center text-[#FF5A09] hover:text-orange-600 font-bold px-8 py-4 rounded-2xl border border-white hover:border-slate-200 bg-white hover:bg-slate-100 transition-all text-sm md:text-base">
+                            Daftar
+                        </a>
+                    @endauth
                 </div>
             </div>
             
@@ -72,15 +82,15 @@
                 <div id="ganfallSlider" class="flex w-full h-full transition-transform duration-700 ease-in-out">
                     {{-- Foto 1 --}}
                     <div class="w-full h-full flex-shrink-0">
-                        <img src="{{ asset('images/about-interior.png') }}" alt="Ganfall Interior 1" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all duration-500">
+                        <img src="{{ asset('images/about-interior.png') }}" alt="Ganfall Interior 1" loading="lazy" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all duration-500">
                     </div>
                     {{-- Foto 2 --}}
                     <div class="w-full h-full flex-shrink-0">
-                        <img src="{{ asset('images/about-interior-2.jpg') }}" alt="Ganfall Interior 2" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all duration-500">
+                        <img src="{{ asset('images/about-interior-2.jpg') }}" alt="Ganfall Interior 2" loading="lazy" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all duration-500">
                     </div>
                     {{-- Foto 3 --}}
                     <div class="w-full h-full flex-shrink-0">
-                        <img src="{{ asset('images/hero-tool.jpg') }}" alt="Ganfall Interior 3" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all duration-500">
+                        <img src="{{ asset('images/hero-tool.jpg') }}" alt="Ganfall Interior 3" loading="lazy" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all duration-500">
                     </div>
                 </div>
 
@@ -103,9 +113,9 @@
         <div class="space-y-6 order-1 lg:order-2 text-center lg:text-left">
             <div class="flex items-center justify-center lg:justify-start gap-3">
                 <div class="h-[1px] w-8 bg-[#FF5A09]"></div>
-                <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Tentang Kami</h2>
+                <span class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Tentang Kami</span>
             </div>
-            <h3 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">Tempat Terbaik untuk Menemukan Karakter Terbaikmu</h3>
+            <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">Tempat Terbaik untuk Menemukan Karakter Terbaikmu</h2>
             <p class="text-slate-400 leading-relaxed text-xs sm:text-sm md:text-base font-medium">
                 Kami believe pangkas rambut bukan sekadar rutinitas bulanan, melainkan sebuah pernyataan identitas diri. Di Ganfall Barbershop, setiap potongan disesuaikan dengan kontur wajah dan karakter personalmu demi mendongkrak rasa percaya diri maksimal di aktivitas harian.
             </p>
@@ -138,8 +148,8 @@
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Menu Perawatan</h2>
-            <h3 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Layanan Premium & Harga</h3>
+            <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Menu Perawatan</span>
+            <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Layanan Premium & Harga</h2>
             <p class="text-slate-400 text-xs sm:text-sm">Pilih rangkaian treatment eksklusif yang dirancang khusus untuk kenyamanan dan ketampanan rambut pria.</p>
         </div>
 
@@ -178,8 +188,8 @@
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Barberman</h2>
-            <h3 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Barberman Handal & Profesional</h3>
+            <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Barberman</span>
+            <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Barberman Handal & Profesional</h2>
             <p class="text-slate-400 text-xs sm:text-sm">Pilih Barberman andalanmu yang siap merombak dan mengeksekusi potongan rambut impianmu.</p>
         </div>
 
@@ -224,8 +234,8 @@
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Portofolio</h2>
-            <h3 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Inspirasi Gaya Rambut</h3>
+            <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Portofolio</span>
+            <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Inspirasi Gaya Rambut</h2>
             <p class="text-slate-400 text-xs sm:text-sm">Dokumentasi portofolio otentik langsung dari kursi pangkas rambut Ganfall Barbershop.</p>
         </div>
 
@@ -267,8 +277,8 @@
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
         <div class="text-center space-y-3 mb-14 md:mb-20">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Testimoni</h2>
-            <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Apa Kata Mereka?</h3>
+            <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Testimoni</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Apa Kata Mereka?</h2>
             <p class="text-slate-400 max-w-md mx-auto text-xs sm:text-sm">Ulasan langsung dari Customer loyal yang telah bertransformasi bersama kami.</p>
         </div>
 
@@ -330,8 +340,8 @@
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6">
         <div class="text-center space-y-3 mb-14 md:mb-20">
-            <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">FAQ</h2>
-            <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Pertanyaan Umum</h3>
+            <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">FAQ</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Pertanyaan Umum</h2>
         </div>
 
         <div class="space-y-4">
@@ -370,9 +380,9 @@
         <div class="space-y-6 lg:col-span-5 text-center lg:text-left">
             <div class="flex items-center justify-center lg:justify-start gap-3">
                 <div class="h-[1px] w-8 bg-[#FF5A09]"></div>
-                <h2 class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Lokasi</h2>
+                <span class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Lokasi</span>
             </div>
-            <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Kunjungi Barber Kami</h3>
+            <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Kunjungi Barber Kami</h2>
             <p class="text-slate-400 text-xs sm:text-sm md:text-base font-medium leading-relaxed max-w-xl mx-auto lg:mx-0">Temukan gerai kami di pusat strategis Kota Salatiga dengan fasilitas parkir luas serta ruang tunggu yang adem dan nyaman.</p>
             
             {{-- Kotak Detail Kontak Diberi Sentuhan Gradasi Gelap Transparan --}}
@@ -383,7 +393,7 @@
                 </div>
                 <div class="flex items-start gap-3">
                     <span class="text-[#FF5A09] font-bold select-none">📞</span> 
-                    <p><strong>WhatsApp:</strong> <a href="https://wa.me/6285725272740?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." target="_blank" rel="noopener noreferrer" class="hover:text-[#FF5A09] transition-colors">0857-2527-2740</a></p>
+                    <p><strong>WhatsApp:</strong> <a href="https://wa.me/6281946832346?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." target="_blank" rel="noopener noreferrer" class="hover:text-[#FF5A09] transition-colors">0819-4683-2346</a></p>
                 </div>
                 <div class="flex items-start gap-3">
                     <span class="text-[#FF5A09] font-bold select-none">⏰</span> 
@@ -441,7 +451,7 @@
         
         {{-- Tambahan Link WhatsApp --}}
         <li>
-            <a href="https://wa.me/6285725272740?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." 
+            <a href="https://wa.me/6281946832346?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." 
                target="_blank" 
                rel="noopener noreferrer" 
                class="hover:text-white transition-colors inline-flex items-center gap-1.5 group">

@@ -29,9 +29,16 @@ class VisitorListWidget extends BaseWidget
                 $startDate = $this->filters['startDate'] ?? null;
                 $endDate = $this->filters['endDate'] ?? null;
 
+                if ($startDate) {
+                    $startDate = \Carbon\Carbon::parse($startDate)->format('Y-m-d');
+                }
+                if ($endDate) {
+                    $endDate = \Carbon\Carbon::parse($endDate)->format('Y-m-d');
+                }
+
                 return WebVisitor::query()
-                    ->when($startDate, fn ($q) => $q->where('visited_date', '>=', $startDate))
-                    ->when($endDate, fn ($q) => $q->where('visited_date', '<=', $endDate))
+                    ->when($startDate, fn ($q) => $q->whereDate('visited_date', '>=', $startDate))
+                    ->when($endDate, fn ($q) => $q->whereDate('visited_date', '<=', $endDate))
                     ->orderByDesc('updated_at');
             })
             ->columns([

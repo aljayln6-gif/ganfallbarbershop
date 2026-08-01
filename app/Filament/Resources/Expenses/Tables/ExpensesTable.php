@@ -35,7 +35,6 @@ class ExpensesTable
                     ->color(fn (?string $state): string => match ($state) {
                         'cash' => 'success',
                         'qris' => 'warning',
-                        'midtrans' => 'info',
                         default => 'gray',
                     })
                     ->sortable(),

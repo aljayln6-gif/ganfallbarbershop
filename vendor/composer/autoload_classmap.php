@@ -64,6 +64,7 @@ return array(
     'App\\Http\\Middleware\\CheckUserLocked' => $baseDir . '/app/Http/Middleware/CheckUserLocked.php',
     'App\\Http\\Middleware\\TrackVisitors' => $baseDir . '/app/Http/Middleware/TrackVisitors.php',
     'App\\Jobs\\SendWhatsAppNotification' => $baseDir . '/app/Jobs/SendWhatsAppNotification.php',
+    'App\\Livewire\\Customer\\Auth\\ForgotPassword' => $baseDir . '/app/Livewire/Customer/Auth/ForgotPassword.php',
     'App\\Livewire\\Customer\\Auth\\Login' => $baseDir . '/app/Livewire/Customer/Auth/Login.php',
     'App\\Livewire\\Customer\\Auth\\Register' => $baseDir . '/app/Livewire/Customer/Auth/Register.php',
     'App\\Livewire\\Customer\\LandingPage' => $baseDir . '/app/Livewire/Customer/LandingPage.php',

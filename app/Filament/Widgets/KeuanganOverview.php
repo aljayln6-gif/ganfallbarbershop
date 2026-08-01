@@ -23,49 +23,72 @@ class KeuanganOverview extends BaseWidget
         $startDate = $this->filters['startDate'] ?? null;
         $endDate = $this->filters['endDate'] ?? null;
 
-        // A. Perhitungan Saldo & Kas Riil Akumulatif (Uang Nyata vs Online)
-        // 1. Kas Nyata: Booking Cash + Booking QRIS + WD Success - Total Expenses
+        if ($startDate) {
+            $startDate = \Carbon\Carbon::parse($startDate)->format('Y-m-d');
+        }
+        if ($endDate) {
+            $endDate = \Carbon\Carbon::parse($endDate)->format('Y-m-d');
+        }
+
+        $startMonth = $startDate ? \Carbon\Carbon::parse($startDate)->month : now()->month;
+        $startYear = $startDate ? \Carbon\Carbon::parse($startDate)->year : now()->year;
+
+        // A. Perhitungan Saldo & Kas Riil (Bulan Ini / Sesuai Bulan Filter)
+        // 1. Kas Nyata: Booking Cash + Booking QRIS + WD Success - Total Expenses (Bulan Ini)
         $omsetOfflineReal = Booking::where('payment_status', 'paid')
             ->whereIn('payment_method', ['cash', 'qris'])
+            ->whereMonth('booking_date', $startMonth)
+            ->whereYear('booking_date', $startYear)
             ->sum('total_price');
 
         $wdSuccessReal = DokuWithdrawal::where('status', 'success')
-            ->sum('amount');
+            ->whereMonth('created_at', $startMonth)
+            ->whereYear('created_at', $startYear)
+            ->selectRaw('SUM(amount - fee) as net_amount')
+            ->value('net_amount') ?? 0;
 
-        $totalPengeluaranReal = Expense::sum('amount');
+        $totalPengeluaranReal = Expense::whereMonth('expense_date', $startMonth)
+            ->whereYear('expense_date', $startYear)
+            ->sum('amount');
 
         $kasNyataReal = $omsetOfflineReal + $wdSuccessReal - $totalPengeluaranReal;
 
-        // 2. Saldo di Doku (Tersedia): Booking Online - WD (Success + Pending)
+        // 2. Saldo di Doku (Tersedia): Booking Online - WD (Success + Pending) (Bulan Ini)
         $omsetDokuReal = Booking::where('payment_status', 'paid')
             ->whereNotIn('payment_method', ['cash', 'qris'])
+            ->whereMonth('booking_date', $startMonth)
+            ->whereYear('booking_date', $startYear)
             ->sum('total_price');
 
         $wdAllReal = DokuWithdrawal::whereIn('status', ['pending', 'success'])
+            ->whereMonth('created_at', $startMonth)
+            ->whereYear('created_at', $startYear)
             ->sum('amount');
 
         $saldoDokuReal = $omsetDokuReal - $wdAllReal;
 
-        // 3. Pencairan Doku (Dalam Proses): WD Pending
+        // 3. Pencairan Doku (Dalam Proses): WD Pending (Bulan Ini)
         $wdPendingReal = DokuWithdrawal::where('status', 'pending')
+            ->whereMonth('created_at', $startMonth)
+            ->whereYear('created_at', $startYear)
             ->sum('amount');
 
         // B. Perhitungan Data Berdasarkan Filter Halaman
         $totalOmset = Booking::where('payment_status', 'paid')
-            ->when($startDate, fn ($q) => $q->where('booking_date', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->where('booking_date', '<=', $endDate))
+            ->when($startDate, fn ($q) => $q->whereDate('booking_date', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('booking_date', '<=', $endDate))
             ->sum('total_price');
 
         $totalPengeluaran = Expense::query()
-            ->when($startDate, fn ($q) => $q->where('expense_date', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->where('expense_date', '<=', $endDate))
+            ->when($startDate, fn ($q) => $q->whereDate('expense_date', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('expense_date', '<=', $endDate))
             ->sum('amount');
 
         $labaBersih = $totalOmset - $totalPengeluaran;
 
         $totalCukuran = Booking::where('status', 'completed')
-            ->when($startDate, fn ($q) => $q->where('booking_date', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->where('booking_date', '<=', $endDate))
+            ->when($startDate, fn ($q) => $q->whereDate('booking_date', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('booking_date', '<=', $endDate))
             ->count();
 
         $totalCustomerActive = User::where('role', '!=', 'admin')
@@ -95,15 +118,11 @@ class KeuanganOverview extends BaseWidget
                 ->descriptionIcon('heroicon-m-banknotes', IconPosition::Before)
                 ->color($kasNyataReal >= 0 ? 'success' : 'danger'),
 
-            Stat::make('Saldo Doku (Belum Cair)', 'Rp '.number_format($saldoDokuReal, 0, ',', '.'))
+            Stat::make('Saldo (DOKU)', 'Rp '.number_format($saldoDokuReal, 0, ',', '.'))
                 ->description('Uang di Doku yang belum dicairkan ke bank')
                 ->descriptionIcon('heroicon-m-credit-card', IconPosition::Before)
                 ->color('info'),
 
-            Stat::make('Pencairan Doku (Dalam Proses)', 'Rp '.number_format($wdPendingReal, 0, ',', '.'))
-                ->description('Transfer Doku ke bank sedang diproses (2-3 hari)')
-                ->descriptionIcon('heroicon-m-clock', IconPosition::Before)
-                ->color('warning'),
 
             Stat::make('Total Omset ', 'Rp '.number_format($totalOmset, 0, ',', '.'))
                 ->description('Total dari semua transaksi berstatus PAID'.$dateRangeText)

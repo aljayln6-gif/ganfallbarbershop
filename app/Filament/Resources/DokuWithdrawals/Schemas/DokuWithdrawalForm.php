@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DokuWithdrawals\Schemas;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -27,25 +28,22 @@ class DokuWithdrawalForm
                     ->prefix('Rp')
                     ->default(0),
 
-                DatePicker::make('withdrawal_date')
-                    ->label('Tanggal Pengajuan')
-                    ->required()
-                    ->native(false)
+                Hidden::make('withdrawal_date')
                     ->default(now()),
 
                 DatePicker::make('received_date')
                     ->label('Tanggal Diterima di Rekening')
-                    ->native(false),
+                    ->required()
+                    ->native(false)
+                    ->default(now()),
 
                 Select::make('status')
                     ->label('Status')
                     ->options([
-                        'pending' => 'Pending (Dalam Proses)',
                         'success' => 'Success (Sudah Masuk Rekening)',
-                        'failed' => 'Failed (Gagal)',
                     ])
                     ->required()
-                    ->default('pending')
+                    ->default('success')
                     ->native(false),
 
                 Textarea::make('notes')

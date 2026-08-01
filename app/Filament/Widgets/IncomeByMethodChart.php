@@ -25,10 +25,17 @@ class IncomeByMethodChart extends ChartWidget
         $startDate = $this->filters['startDate'] ?? null;
         $endDate = $this->filters['endDate'] ?? null;
 
+        if ($startDate) {
+            $startDate = \Carbon\Carbon::parse($startDate)->format('Y-m-d');
+        }
+        if ($endDate) {
+            $endDate = \Carbon\Carbon::parse($endDate)->format('Y-m-d');
+        }
+
         $paymentMethodsData = Booking::where('payment_status', 'paid')
             ->selectRaw('payment_method, SUM(total_price) as total')
-            ->when($startDate, fn ($q) => $q->where('booking_date', '>=', $startDate))
-            ->when($endDate, fn ($q) => $q->where('booking_date', '<=', $endDate))
+            ->when($startDate, fn ($q) => $q->whereDate('booking_date', '>=', $startDate))
+            ->when($endDate, fn ($q) => $q->whereDate('booking_date', '<=', $endDate))
             ->groupBy('payment_method')
             ->orderBy('total', 'desc')
             ->get();
@@ -42,7 +49,6 @@ class IncomeByMethodChart extends ChartWidget
             'cash' => '#10B981',           // Hijau untuk Cash
             'qris' => '#F59E0B',           // Amber untuk QRIS Kasir
             'qris (online)' => '#EF4444',  // Merah untuk QRIS Online
-            'midtrans' => '#3B82F6',       // Biru
             'doku' => '#8B5CF6',           // Ungu
         ];
 
