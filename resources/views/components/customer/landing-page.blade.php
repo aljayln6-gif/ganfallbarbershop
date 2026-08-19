@@ -1,32 +1,52 @@
 {{-- 1. PEMBUNGKUS UTAMA LIVEWIRE (Mencegah error Multiple Root Elements) --}}
 <div class="bg-[#060B19] text-slate-100 font-sans antialiased selection:bg-[#FF5A09]/30 selection:text-white overflow-x-hidden" x-data="{ isLocked: {{ (auth()->check() && auth()->user()->is_locked) ? 'true' : 'false' }} }">
     
+    {{-- ANIMASI CSS --}}
+    <style>
+        .reveal { opacity: 0; transform: translateY(40px); transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        .reveal-left { opacity: 0; transform: translateX(-50px); transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .reveal-left.active { opacity: 1; transform: translateX(0); }
+        .reveal-right { opacity: 0; transform: translateX(50px); transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .reveal-right.active { opacity: 1; transform: translateX(0); }
+        .reveal-scale { opacity: 0; transform: scale(0.9); transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .reveal-scale.active { opacity: 1; transform: scale(1); }
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+        .delay-400 { transition-delay: 400ms; }
+        .delay-500 { transition-delay: 500ms; }
+        
+        .cinematic-bg { animation: cinematicZoom 25s ease-in-out infinite alternate; transform-origin: center; }
+        @keyframes cinematicZoom { 0% { transform: scale(1); } 100% { transform: scale(1.15); } }
+    </style>
+
     {{-- BACKGROUND DECORATIVE ORBS --}}
     <div class="fixed top-0 left-1/4 w-[300px] md:w-[500px] h-[300px] md:h-[500px] bg-[#FF5A09]/5 rounded-full blur-[120px] md:blur-[180px] pointer-events-none z-0"></div>
     <div class="fixed bottom-1/4 right-1/4 w-[350px] md:w-[600px] h-[350px] md:h-[600px] bg-blue-600/5 rounded-full blur-[150px] md:blur-[200px] pointer-events-none z-0"></div>
 
     {{-- 1. HERO SECTION --}}
-    <section class="relative md:min-h-[90vh] lg:min-h-[95vh] flex items-center justify-center pt-16 pb-16 md:pt-28 md:pb-16 z-10">
+    <section class="relative md:min-h-[90vh] lg:min-h-[95vh] flex items-center justify-center pt-16 pb-16 md:pt-28 md:pb-16 z-10 overflow-hidden">
         {{-- Opacity disesuaikan agar gambar latar belakang terlihat jelas namun teks tetap terbaca --}}
-        <div class="absolute inset-0 opacity-[0.27] bg-cover bg-center mix-blend-overlay pointer-events-none" style="background-image: url('{{ asset('images/hero-bg.jpg') }}')"></div>
+        <div class="absolute inset-0 opacity-[0.27] bg-cover bg-center mix-blend-overlay pointer-events-none cinematic-bg" style="background-image: url('{{ asset('images/hero-bg.jpg') }}')"></div>
         
         <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full relative">
             <div class="space-y-6 md:space-y-8 text-center lg:text-left lg:col-span-7">
-                <div class="inline-flex items-center gap-2 py-2 px-4 rounded-full text-[11px] font-bold bg-gradient-to-r from-[#FF5A09]/10 to-orange-500/5 border border-[#FF5A09]/20 text-[#FF5A09] uppercase tracking-widest mx-auto lg:mx-0 shadow-sm">
+                <div class="reveal inline-flex items-center gap-2 py-2 px-4 rounded-full text-[11px] font-bold bg-gradient-to-r from-[#FF5A09]/10 to-orange-500/5 border border-[#FF5A09]/20 text-[#FF5A09] uppercase tracking-widest mx-auto lg:mx-0 shadow-sm">
                     <span class="w-2 h-2 rounded-full bg-[#FF5A09] animate-ping"></span> Premium Barbershop Experience
                 </div>
                 
-                <h1 class="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1] md:leading-[0.95] text-white">
+                <h1 class="reveal delay-100 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight leading-[1] md:leading-[0.95] text-white">
                     <span class="sr-only">Ganfall Barbershop Salatiga - </span>
                     LEVEL UP <br>
                     <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#FF5A09] via-orange-400 to-amber-500">YOUR LOOK</span>
                 </h1>
                 
-                <p class="text-slate-400 text-sm sm:text-base md:text-lg max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
+                <p class="reveal delay-200 text-slate-400 text-sm sm:text-base md:text-lg max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
                     Tempat di mana gaya dan kenyamanan bertemu. Kami tidak hanya memotong rambut, tapi menciptakan pengalaman dari konsultasi gaya rambut hingga hasil akhir yang bikin percaya diri maksimal. Di Ganfall, setiap potongan rambut adalah karya, dan setiap pelanggan adalah prioritas.
                 </p>
                 
-                <div class="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 max-w-md mx-auto lg:max-w-none">
+                <div class="reveal delay-300 pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 max-w-md mx-auto lg:max-w-none">
                     @auth
                         {{-- KONDISIONAL TOMBOL BOOKING (PROTEKSI AKUN TERKUNCI) --}}
                         <template x-if="isLocked">
@@ -50,7 +70,7 @@
                             Masuk
                         </a>
                         <a href="{{ route('register') }}" wire:navigate class="w-full sm:w-auto text-center text-[#FF5A09] hover:text-orange-600 font-bold px-8 py-4 rounded-2xl border border-white hover:border-slate-200 bg-white hover:bg-slate-100 transition-all text-sm md:text-base">
-                            Daftar
+                            Daftar Member
                         </a>
                     @endauth
                 </div>
@@ -63,7 +83,7 @@
     <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity Ringan --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-3.jpg') }}" alt="Ganfall Background Texture" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-3.jpg') }}" alt="Ganfall Background Texture" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg">
         {{-- Lapisan gradasi gelap halus di bagian bawah agar transisi antar-section tetap mulus --}}
         <div class="absolute inset-0 bg-gradient-to-b from-transparent via-slate-950/40 to-slate-950"></div>
     </div>
@@ -72,7 +92,7 @@
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
         
         {{-- Bagian Slider Gambar --}}
-        <div class="relative order-2 lg:order-1 w-full max-w-xl mx-auto lg:max-w-none">
+        <div class="reveal-left relative order-2 lg:order-1 w-full max-w-xl mx-auto lg:max-w-none">
             <div class="absolute -inset-2 bg-gradient-to-r from-[#FF5A09] to-amber-500 rounded-3xl blur-2xl opacity-10"></div>
             
             {{-- CAROUSEL WRAPPER --}}
@@ -110,7 +130,7 @@
         </div>
 
         {{-- Teks Deskripsi Tentang Kami --}}
-        <div class="space-y-6 order-1 lg:order-2 text-center lg:text-left">
+        <div class="reveal-right space-y-6 order-1 lg:order-2 text-center lg:text-left">
             <div class="flex items-center justify-center lg:justify-start gap-3">
                 <div class="h-[1px] w-8 bg-[#FF5A09]"></div>
                 <span class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Tentang Kami</span>
@@ -139,7 +159,7 @@
 <section id="layanan" class="py-20 md:py-28 relative z-10 scroll-mt-16 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-2.jpg') }}" alt="Ganfall Service Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-2.jpg') }}" alt="Ganfall Service Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg" style="animation-direction: alternate-reverse;">
         {{-- Lapisan gradasi melingkar/radial agar fokus cahaya tetap berada di tengah kartu layanan --}}
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/50 to-slate-950"></div>
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
@@ -147,15 +167,15 @@
 
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
+        <div class="reveal text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
             <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Menu Perawatan</span>
             <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Layanan Premium & Harga</h2>
             <p class="text-slate-400 text-xs sm:text-sm">Pilih rangkaian treatment eksklusif yang dirancang khusus untuk kenyamanan dan ketampanan rambut pria.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-            @forelse($services as $service)
-                <div class="bg-gradient-to-b from-slate-900/90 to-slate-950/90 backdrop-blur-sm rounded-3xl p-6 md:p-8 shadow-xl border border-slate-900/80 hover:border-slate-800 transition-all duration-300 flex flex-col justify-between group">
+            @forelse($services as $index => $service)
+                <div class="reveal-scale delay-{{ ($index % 3 + 1) * 100 }} bg-gradient-to-b from-slate-900/90 to-slate-950/90 backdrop-blur-sm rounded-3xl p-6 md:p-8 shadow-xl border border-slate-900/80 hover:border-slate-800 transition-all duration-300 flex flex-col justify-between group">
                     <div>
                         <div class="flex justify-between items-start gap-4 mb-4">
                             <h4 class="font-black text-lg md:text-xl text-white group-hover:text-[#FF5A09] transition-colors capitalize tracking-tight">{{ $service->name }}</h4>
@@ -180,22 +200,22 @@
 <section id="barber" class="py-20 md:py-28 relative z-10 scroll-mt-16 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall Barber Team Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall Barber Team Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg">
         {{-- Lapisan gradasi ganda atas dan bawah agar transisi background terlihat mulus sempurna --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
     </div>
 
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
+        <div class="reveal text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
             <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Barberman</span>
             <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Barberman Handal & Profesional</h2>
             <p class="text-slate-400 text-xs sm:text-sm">Pilih Barberman andalanmu yang siap merombak dan mengeksekusi potongan rambut impianmu.</p>
         </div>
 
         <div class="flex flex-wrap justify-center items-stretch gap-6 md:gap-8 w-full max-w-5xl mx-auto">
-            @foreach($barbers as $barber)
-                <div class="bg-slate-900/80 backdrop-blur-sm rounded-3xl overflow-hidden border border-slate-900/80 hover:border-slate-800 shadow-xl transition-all duration-300 text-center group flex flex-col justify-between w-[230px] flex-shrink-0">
+            @foreach($barbers as $index => $barber)
+                <div class="reveal-scale delay-{{ ($index % 4 + 1) * 100 }} bg-slate-900/80 backdrop-blur-sm rounded-3xl overflow-hidden border border-slate-900/80 hover:border-slate-800 shadow-xl transition-all duration-300 text-center group flex flex-col justify-between w-[230px] flex-shrink-0">
                     
                     {{-- KONTEN FOTO BARBERMAN --}}
                     <div class="w-full pt-[125%] bg-slate-950 overflow-hidden relative flex-shrink-0">
@@ -226,14 +246,14 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.30]">
-        <img src="{{ asset('images/image-6.jpg') }}" alt="Ganfall Gallery Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-6.jpg') }}" alt="Ganfall Gallery Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg" style="animation-direction: alternate-reverse;">
         {{-- Gradasi ganda atas dan bawah agar transisi background mengunci dengan rapi --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
     </div>
 
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
+        <div class="reveal text-center max-w-xl mx-auto space-y-3 mb-14 md:mb-20">
             <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Portofolio</span>
             <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight">Inspirasi Gaya Rambut</h2>
             <p class="text-slate-400 text-xs sm:text-sm">Dokumentasi portofolio otentik langsung dari kursi pangkas rambut Ganfall Barbershop.</p>
@@ -241,8 +261,8 @@
 
         <div class="w-full mt-8 flex flex-col items-center justify-center">
             <div class="flex flex-wrap justify-center items-center gap-8 max-w-6xl w-full px-4">
-                @forelse($portfolios as $portfolio)
-                    <div class="group relative overflow-hidden rounded-xl shadow-2xl bg-slate-900 w-full sm:w-[340px] aspect-[3/4] transition duration-300 hover:shadow-amber-500/10 border border-slate-900/60 backdrop-blur-xs">
+                @forelse($portfolios as $index => $portfolio)
+                    <div class="reveal-scale delay-{{ ($index % 4 + 1) * 100 }} group relative overflow-hidden rounded-xl shadow-2xl bg-slate-900 w-full sm:w-[340px] aspect-[3/4] transition duration-300 hover:shadow-amber-500/10 border border-slate-900/60 backdrop-blur-xs">
                         @if($portfolio->image)
                             <img src="{{ asset('storage/' . $portfolio->image) }}" 
                                  alt="{{ $portfolio->title }}" 
@@ -268,7 +288,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-5.jpg') }}" alt="Ganfall Testimonial Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-5.jpg') }}" alt="Ganfall Testimonial Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg">
         {{-- Lapisan gradasi gelap halus agar teks tetap stand-out --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/40 to-slate-950"></div>
@@ -276,7 +296,7 @@
 
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-        <div class="text-center space-y-3 mb-14 md:mb-20">
+        <div class="reveal text-center space-y-3 mb-14 md:mb-20">
             <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Testimoni</span>
             <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Apa Kata Mereka?</h2>
             <p class="text-slate-400 max-w-md mx-auto text-xs sm:text-sm">Ulasan langsung dari Customer loyal yang telah bertransformasi bersama kami.</p>
@@ -284,8 +304,8 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             @if($realTestimonials->count() > 0)
-                @foreach($realTestimonials as $testi)
-                    <div class="bg-gradient-to-b from-slate-900/90 to-slate-950/90 backdrop-blur-sm p-6 md:p-8 rounded-3xl border border-slate-900 flex flex-col justify-between space-y-6 shadow-xl relative group hover:border-slate-800 transition-all">
+                @foreach($realTestimonials as $index => $testi)
+                    <div class="reveal-scale delay-{{ ($index % 3 + 1) * 100 }} bg-gradient-to-b from-slate-900/90 to-slate-950/90 backdrop-blur-sm p-6 md:p-8 rounded-3xl border border-slate-900 flex flex-col justify-between space-y-6 shadow-xl relative group hover:border-slate-800 transition-all">
                         <span class="absolute top-4 right-6 text-5xl md:text-6xl font-serif text-slate-800 pointer-events-none group-hover:text-[#FF5A09]/10 transition-colors">“</span>
                         <p class="text-slate-300 italic text-xs md:text-sm leading-relaxed relative z-10 font-medium">
                             "{!! e($testi->comment) !!}"
@@ -309,8 +329,8 @@
                     ['name' => 'Andi Wijaya', 'initial' => 'AW', 'text' => 'Barbernya ramah banget, komunikatif, dan ngerti betul model rambut yang pas buat bentuk wajah bulat saya.'],
                     ['name' => 'Budi Santoso', 'initial' => 'BS', 'text' => 'Sistem booking lewat web ini membantu banget, gak perlu buang waktu ngantre lama di pangkas rambut biasa.'],
                     ['name' => 'Giri Pratama', 'initial' => 'GP', 'text' => 'Treatment pijat handuk hangatnya juara! Sangat pas buat melepas penat setelah seharian lelah bekerja.']
-                ] as $dummy)
-                    <div class="bg-slate-900/90 backdrop-blur-sm p-6 md:p-8 rounded-3xl border border-slate-900 flex flex-col justify-between space-y-6 shadow-xl relative group hover:border-slate-800 transition-all">
+                ] as $index => $dummy)
+                    <div class="reveal-scale delay-{{ ($index % 3 + 1) * 100 }} bg-slate-900/90 backdrop-blur-sm p-6 md:p-8 rounded-3xl border border-slate-900 flex flex-col justify-between space-y-6 shadow-xl relative group hover:border-slate-800 transition-all">
                         <span class="absolute top-4 right-6 text-5xl md:text-6xl font-serif text-slate-800 pointer-events-none group-hover:text-[#FF5A09]/10 transition-colors">“</span>
                         <p class="text-slate-300 italic text-xs md:text-sm leading-relaxed font-medium">"{{ $dummy['text'] }}"</p>
                         <div class="flex items-center gap-4 pt-4 border-t border-slate-900/60">
@@ -331,7 +351,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950" id="faq" x-data="{ active: null }">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.33 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall FAQ Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-4.jpg') }}" alt="Ganfall FAQ Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg" style="animation-direction: alternate-reverse;">
         {{-- Kombinasi gradasi linier dan radial untuk menjaga fokus keterbacaan teks pertanyaan --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/50 to-slate-950"></div>
@@ -339,7 +359,7 @@
 
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6">
-        <div class="text-center space-y-3 mb-14 md:mb-20">
+        <div class="reveal text-center space-y-3 mb-14 md:mb-20">
             <span class="block text-xs font-bold uppercase tracking-widest text-[#FF5A09]">FAQ</span>
             <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Pertanyaan Umum</h2>
         </div>
@@ -348,10 +368,10 @@
             @foreach([
                 ['q' => 'Apakah harus melakukan booking terlebih dahulu?', 'a' => 'Sangat disarankan melakukan booking online lewat web ini agar slot jam kedatanganmu terjamin pasti tanpa perlu mengantre lama di lokasi.'],
                 ['q' => 'Bagaimana jika saya datang terlambat?', 'a' => 'Kami memberikan kompensasi keterlambatan maksimal 10 menit. Jika lewat, slot akan dialihkan ke pelanggan berikutnya demi kenyamanan.'],
-                ['q' => 'Apakah mendukung metode pembayaran non-tunai?', 'a' => 'Tentu! Sistem kami terintegrasi dengan Payment Gateway aman yang melayani pembayaran QRIS, E-Wallet (Gopay/OVO), serta Transfer Bank.'],
+                ['q' => 'Apakah mendukung metode pembayaran non-tunai?', 'a' => 'Tentu! Sistem kami terintegrasi dengan Payment Gateway aman yang melayani pembayaran QRIS Online yang memudahkan Anda melakukan pembayaran secara online.'],
                 ['q' => 'Apakah ada pengembalian dana apabila booking di Cancle?', 'a' => 'Mohon maaf, dana yang sudah dibayarkan untuk booking tidak dapat dikembalikan apabila Anda membatalkan pesanan secara sepihak. Kami menyarankan Anda untuk memastikan kembali jadwal sebelum melakukan pembayaran..']
             ] as $index => $faq)
-                <div class="border border-slate-900 rounded-2xl bg-slate-900/80 backdrop-blur-xs overflow-hidden transition-all duration-300" :class="active === {{ $index }} ? 'border-slate-800 bg-slate-900/95 shadow-xl' : ''">
+                <div class="reveal delay-{{ ($index % 4 + 1) * 100 }} border border-slate-900 rounded-2xl bg-slate-900/80 backdrop-blur-xs overflow-hidden transition-all duration-300" :class="active === {{ $index }} ? 'border-slate-800 bg-slate-900/95 shadow-xl' : ''">
                     <button class="w-full text-left p-5 md:p-6 font-bold text-slate-200 flex justify-between items-center hover:text-white transition-all focus:outline-none gap-4" @click="active === {{ $index }} ? active = null : active = {{ $index }}">
                         <span class="text-xs sm:text-sm md:text-base tracking-tight leading-snug">{{ $faq['q'] }}</span>
                         <span class="text-xl text-[#FF5A09] font-light transition-transform duration-300 transform select-none" :class="active === {{ $index }} ? 'rotate-45 text-orange-400' : ''">+</span>
@@ -369,7 +389,7 @@
 <section class="py-20 md:py-28 relative z-10 overflow-hidden bg-slate-950">
     {{-- 👑 KUNCI UTAMA: Background Gambar dengan Opacity 0.27 --}}
     <div class="absolute inset-0 z-0 pointer-events-none opacity-[0.33]">
-        <img src="{{ asset('images/image-3.jpg') }}" alt="Ganfall Location Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity">
+        <img src="{{ asset('images/image-3.jpg') }}" alt="Ganfall Location Background" loading="lazy" class="w-full h-full object-cover mix-blend-luminosity cinematic-bg">
         {{-- Gradasi linier dan radial melingkar tipis agar teks detail dan maps tidak kabur --}}
         <div class="absolute inset-0 bg-gradient-to-b from-slate-950 via-transparent to-slate-950"></div>
         <div class="absolute inset-0 bg-radial from-transparent via-slate-950/40 to-slate-950"></div>
@@ -377,7 +397,7 @@
 
     {{-- Konten Utama (Diberi class relative dan z-10 agar berada di atas background) --}}
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div class="space-y-6 lg:col-span-5 text-center lg:text-left">
+        <div class="reveal-left space-y-6 lg:col-span-5 text-center lg:text-left">
             <div class="flex items-center justify-center lg:justify-start gap-3">
                 <div class="h-[1px] w-8 bg-[#FF5A09]"></div>
                 <span class="text-xs font-bold uppercase tracking-widest text-[#FF5A09]">Lokasi</span>
@@ -393,7 +413,7 @@
                 </div>
                 <div class="flex items-start gap-3">
                     <span class="text-[#FF5A09] font-bold select-none">📞</span> 
-                    <p><strong>WhatsApp:</strong> <a href="https://wa.me/6281946832346?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." target="_blank" rel="noopener noreferrer" class="hover:text-[#FF5A09] transition-colors">0819-4683-2346</a></p>
+                    <p><strong>WhatsApp:</strong> <a href="https://wa.me/6281946832346" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white hover:underline transition-colors">0819-4683-2346</a></p>
                 </div>
                 <div class="flex items-start gap-3">
                     <span class="text-[#FF5A09] font-bold select-none">⏰</span> 
@@ -403,7 +423,7 @@
         </div>
         
         {{-- Google Maps Kontainer Iframe Responsif --}}
-        <div class="h-72 sm:h-80 md:h-96 w-full bg-slate-950 rounded-3xl overflow-hidden border border-slate-900 shadow-2xl lg:col-span-7 p-1 bg-gradient-to-b from-slate-900 to-slate-950/90 backdrop-blur-xs relative">
+        <div class="reveal-right h-72 sm:h-80 md:h-96 w-full bg-slate-950 rounded-3xl overflow-hidden border border-slate-900 shadow-2xl lg:col-span-7 p-1 bg-gradient-to-b from-slate-900 to-slate-950/90 backdrop-blur-xs relative">
             <iframe 
                 class="w-full h-full rounded-[1.4rem] border-0 filter brightness-90 contrast-105 invert-[90%] sepia-[10%] hue-rotate-[180deg]" 
                 src="https://maps.google.com/maps?q=Ganfall%20Barbershop%20Salatiga&t=&z=15&ie=UTF-8&iwloc=&output=embed" 
@@ -451,14 +471,11 @@
         
         {{-- Tambahan Link WhatsApp --}}
         <li>
-            <a href="https://wa.me/6281946832346?text=Halo%20Ganfall%20Barbershop%2C%20saya%20ingin%20tanya%20mengenai%20layanan%20atau%20booking%20slot." 
+            <a href="https://wa.me/6281946832346" 
                target="_blank" 
                rel="noopener noreferrer" 
-               class="hover:text-white transition-colors inline-flex items-center gap-1.5 group">
-                <span>WhatsApp</span>
-                <svg class="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                </svg>
+               class="inline-flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors">
+                <span>WhatsApp: 0819-4683-2346</span>
             </a>
         </li>
     </ul>
@@ -504,6 +521,30 @@
             }, slideInterval);
 
             updateSlider();
+        });
+
+        // ANIMASI REVEAL SAAT SCROLL (Intersection Observer)
+        document.addEventListener("DOMContentLoaded", function() {
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.15
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        // Optional: biarkan elemen tetap animate in-out jika di-scroll,
+                        // atau unobserve() agar hanya 1 kali animasi:
+                        // observer.unobserve(entry.target); 
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale').forEach(el => {
+                observer.observe(el);
+            });
         });
     </script>
 </div>

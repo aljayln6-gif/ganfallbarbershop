@@ -102,11 +102,14 @@ class CashflowResource extends Resource
                     ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'cash' => 'Tunai (Cash)',
                         'qris' => 'QRIS',
+                        'doku' => 'QRIS (DOKU) - Pending',
+                        'QRIS (Online)' => 'QRIS (Online) - Lunas',
                         default => $state ?? '-',
                     })
                     ->color(fn (?string $state): string => match ($state) {
                         'cash' => 'success',
                         'qris' => 'warning',
+                        'doku', 'QRIS (Online)' => 'info',
                         default => 'gray',
                     }),
 

@@ -61,7 +61,7 @@ class User extends Authenticatable implements FilamentUser
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        // Hanya user dengan role 'admin' yang bisa masuk ke /admin
+        // Hanya user dengan role 'admin' yang bisa masuk ke /portal
         return $this->role === 'admin';
     }
 

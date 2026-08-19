@@ -30,10 +30,12 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('portal')
             ->login()
-            // Mengubah nama brand di login & sidebar
+            // Mengubah nama brand di login & sidebar (Akan jadi alt tag untuk logo)
             ->brandName('Ganfall Barbershop')
+            // Menambahkan Logo Ganfall
+            ->brandLogo(asset('images/logo.png'))
             // Mengubah favicon browser
             ->favicon(asset('images/favicon.png?v=1'))
             ->colors([

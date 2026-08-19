@@ -13,7 +13,6 @@ layout('layouts.app');
 
 // 1. STATE MANAGEMENT
 state([
-    'currentStep' => 1,
     'selectedServices' => [],
     'selectedBarber' => null,
     'selectedDate' => date('Y-m-d'), 
@@ -34,6 +33,11 @@ with(function() {
         })
         ->toArray();
 
+    $calcStep = 1;
+    if ($this->selectedBarber) $calcStep = 2;
+    if ($this->selectedBarber && !empty($this->selectedServices)) $calcStep = 3;
+    if ($this->selectedBarber && !empty($this->selectedServices) && $this->selectedTime) $calcStep = 4;
+
     return [
         'services' => Service::all(),
         'barbers'  => Barber::all(),
@@ -46,38 +50,10 @@ with(function() {
             '20:00', '20:30', '21:00', 
         ],
         'summaryServices' => Service::whereIn('id', $this->selectedServices)->get(),
-        'summaryBarber' => Barber::find($this->selectedBarber)
+        'summaryBarber' => Barber::find($this->selectedBarber),
+        'calcStep' => $calcStep
     ];
 });
-
-// 3. NAVIGATION LOGIC
-$nextToService = function() {
-    if (!$this->selectedBarber) {
-        session()->flash('error', 'Silakan pilih Barber andalan kamu terlebih dahulu!');
-        return;
-    }
-    $this->currentStep = 2;
-};
-
-$nextToTime = function() {
-    if (empty($this->selectedServices)) {
-        session()->flash('error', 'Silakan pilih minimal satu layanan terlebih dahulu!');
-        return;
-    }
-    $this->currentStep = 3;
-};
-
-$nextToPayment = function() {
-    if (!$this->selectedTime) {
-        session()->flash('error', 'Silakan pilih jam kedatangan kamu terlebih dahulu!');
-        return;
-    }
-    $this->currentStep = 4;
-};
-
-$backToBarber = function() { $this->currentStep = 1; };
-$backToService = function() { $this->currentStep = 2; };
-$backToTime = function() { $this->currentStep = 3; };
 
 // 4. SUBMIT INTEGRATION (CASH & DOKU WITH WHATSAPP)
 $submitBooking = function() {
@@ -132,9 +108,10 @@ $submitBooking = function() {
                 if ($admins->isNotEmpty()) {
                     $timeFormatted = $this->selectedTime ? date('H:i', strtotime($this->selectedTime)) : '';
                     $dateFormatted = $this->selectedDate ? date('d M Y', strtotime($this->selectedDate)) : '';
+                    $serviceNames = \App\Models\Service::whereIn('id', $this->selectedServices)->pluck('name')->implode(', ');
                     \Filament\Notifications\Notification::make()
                         ->title('Booking Web Baru (Bayar di Kasir)')
-                        ->body("Pelanggan **" . auth()->user()->name . "** memesan jadwal tanggal {$dateFormatted} pukul {$timeFormatted}.")
+                        ->body("Pelanggan **" . auth()->user()->name . "** memesan jadwal tanggal {$dateFormatted} pukul {$timeFormatted}.\n\n**Layanan:** {$serviceNames}")
                         ->icon('heroicon-o-banknotes')
                         ->iconColor('success')
                         ->color('success')
@@ -173,19 +150,201 @@ $submitBooking = function() {
             return $this->redirect($this->snapToken);
         }
     } else {
-        return redirect()->route('booking.cash.success', ['id' => $this->createdBookingId]);
+        $adminPhone = config('services.whatsapp.admin_number', '085786115658');
+        $timeFormatted = $this->selectedTime ? date('H:i', strtotime($this->selectedTime)) : '';
+        $dateFormatted = $this->selectedDate ? date('d F Y', strtotime($this->selectedDate)) : '';
+        $barberName = \App\Models\Barber::find($this->selectedBarber)?->name ?? '-';
+        $totalPrice = number_format($currentBooking->total_price, 0, ',', '.');
+        $servicesText = \App\Models\Service::whereIn('id', $this->selectedServices)->pluck('name')->implode(', ');
+        $customerName = auth()->user()->name;
+        $customerPhone = auth()->user()->phone_number;
+        $invoiceNo = "GNFL0298 - " . $currentBooking->id;
+        
+        $message = "*GANFALL BARBERSHOP*\n\n";
+        $message .= "Halo {$customerName}, Anda telah melakukan reservasi via web.\n\n";
+        $message .= "*Detail Reservasi:*\n";
+        $message .= "No Reservasi: {$invoiceNo}\n";
+        $message .= "Pelanggan: *{$customerName}*\n";
+        $message .= "Layanan: {$servicesText}\n";
+        $message .= "Barberman: {$barberName}\n";
+        $message .= "Tanggal: *{$dateFormatted}*\n";
+        $message .= "Jam: *{$timeFormatted}* WIB\n";
+        $message .= "Total Biaya: Rp {$totalPrice}\n\n";
+        $message .= "Metode Pembayaran: *Bayar di Kasir (Tunai/QRIS)*.";
+
+        try {
+            if (!empty($customerPhone)) {
+                \App\Jobs\SendWhatsAppNotification::dispatch($customerPhone, $message);
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to dispatch WhatsApp job: ' . $e->getMessage());
+        }
+
+        session()->flash('success', 'Booking berhasil! Pesanan Anda telah dilanjutkan.');
+        return $this->redirect(route('booking.history'));
     }
 };
 
 ?>
 
-<div class="min-h-screen bg-[#060b13] bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(255,90,9,0.12),rgba(255,255,255,0))] text-slate-100 pt-28 pb-20 font-sans antialiased">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6">
-        
+<div>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    .booking-root {
+        font-family: 'Space Grotesk', 'Inter', sans-serif;
+    }
+
+    /* Grain texture overlay */
+    .grain-overlay::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        /* background-image dinonaktifkan karena filter feTurbulence SVG membuat browser Safari sangat lemot (rendering lag) */
+        /* background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); */
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.4;
+    }
+
+    /* Ambient glow orbs */
+    .ambient-orb-1 {
+        position: absolute;
+        width: 600px;
+        height: 600px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255,90,9,0.07) 0%, transparent 70%);
+        top: -200px;
+        right: -200px;
+        pointer-events: none;
+        z-index: 0;
+        animation: orb-drift 12s ease-in-out infinite alternate;
+    }
+
+    .ambient-orb-2 {
+        position: absolute;
+        width: 500px;
+        height: 500px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(99,102,241,0.05) 0%, transparent 70%);
+        bottom: -100px;
+        left: -150px;
+        pointer-events: none;
+        z-index: 0;
+        animation: orb-drift 15s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes orb-drift {
+        0%   { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(30px, 40px) scale(1.08); }
+    }
+
+    /* Section divider line */
+    .section-rule {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 2.5rem;
+    }
+    .section-rule::before, .section-rule::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, transparent, rgba(255,90,9,0.2), transparent);
+    }
+
+    /* Barber card glow on select */
+    .barber-card-selected {
+        box-shadow: 0 0 0 1px #FF5A09, 0 0 30px rgba(255,90,9,0.15), inset 0 0 30px rgba(255,90,9,0.03);
+    }
+
+    /* Service card */
+    .service-card-selected {
+        box-shadow: 0 0 0 1px rgba(255,90,9,0.6), 0 8px 24px rgba(255,90,9,0.12);
+    }
+
+    /* Time slot shimmer on hover */
+    .time-slot {
+        position: relative;
+        overflow: hidden;
+    }
+    .time-slot::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%);
+        transform: translateX(-100%);
+        transition: transform 0.5s ease;
+    }
+    .time-slot:hover::after {
+        transform: translateX(100%);
+    }
+
+    /* Scrollbar */
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,90,9,0.3); border-radius: 99px; }
+
+    /* Step section fade-in */
+    .step-section {
+        animation: step-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes step-in {
+        from { opacity: 0; transform: translateY(24px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Receipt card */
+    .receipt-card {
+        background: linear-gradient(145deg, rgba(18,24,38,0.9), rgba(10,14,22,0.95));
+        border: 1px solid rgba(255,255,255,0.06);
+        box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03);
+    }
+
+    /* Submit button shimmer */
+    .btn-confirm {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, #10b981, #059669);
+        transition: all 0.3s ease;
+    }
+    .btn-confirm::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -60%;
+        width: 40%;
+        height: 200%;
+        background: rgba(255,255,255,0.15);
+        transform: skewX(-20deg);
+        transition: left 0.6s ease;
+    }
+    .btn-confirm:hover::before { left: 130%; }
+    .btn-confirm:hover { box-shadow: 0 12px 32px rgba(16,185,129,0.35); transform: translateY(-1px); }
+    .btn-confirm:active { transform: translateY(0); }
+
+    /* Photo ring pulse on select */
+    @keyframes ring-pulse {
+        0%, 100% { box-shadow: 0 0 0 2px rgba(255,90,9,0.4); }
+        50% { box-shadow: 0 0 0 5px rgba(255,90,9,0.15); }
+    }
+    .photo-ring-active { animation: ring-pulse 2s ease-in-out infinite; }
+</style>
+
+<div class="booking-root grain-overlay relative min-h-screen bg-[#070c16] text-slate-100 pt-28 pb-24 antialiased overflow-x-hidden">
+
+    {{-- Ambient background orbs --}}
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="ambient-orb-1"></div>
+        <div class="ambient-orb-2"></div>
+    </div>
+
+    <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
         {{-- FLASH ERROR MESSAGE --}}
         @if (session()->has('error'))
-            <div class="mb-8 p-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl text-sm font-medium flex items-center gap-3 backdrop-blur-md animate-pulse">
-                <span class="flex h-2 w-2 relative">
+            <div class="mb-8 p-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-2xl text-sm font-medium flex items-center gap-3 backdrop-blur-md">
+                <span class="flex h-2 w-2 relative shrink-0">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                 </span>
@@ -193,28 +352,27 @@ $submitBooking = function() {
             </div>
         @endif
 
-        {{-- STEPPER PROGRESS BAR (NEO-MINIMALIST) --}}
-        <div class="mb-12 max-w-xl mx-auto relative px-4">
-            <div class="absolute top-5 left-0 right-0 h-[2px] bg-slate-800 -translate-y-1/2 z-0 mx-10">
-                <div class="h-full bg-gradient-to-r from-[#FF5A09] to-[#ff7d3b] transition-all duration-500 ease-in-out" 
-                     style="width: {{ (($currentStep - 1) / 3) * 100 }}%"></div>
+        {{-- ── STEPPER ── --}}
+        <div class="mb-16 max-w-sm mx-auto relative px-2">
+            <div class="absolute top-5 left-0 right-0 h-px bg-slate-800 z-0 mx-10">
+                <div class="h-full bg-gradient-to-r from-[#FF5A09] to-[#ff9a5c] transition-all duration-700 ease-in-out"
+                     style="width: {{ (($calcStep - 1) / 3) * 100 }}%"></div>
             </div>
-            
             <div class="flex items-center justify-between relative z-10">
                 @foreach(['Barber', 'Layanan', 'Waktu', 'Bayar'] as $index => $stepName)
                     @php $stepNum = $index + 1; @endphp
-                    <div class="flex flex-col items-center">
-                        <button class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 border-2 
-                            {{ $currentStep >= $stepNum 
-                                ? 'bg-[#FF5A09] border-[#FF5A09] text-white ring-4 ring-[#FF5A09]/20 shadow-lg shadow-[#FF5A09]/30' 
-                                : 'bg-slate-900 border-slate-800 text-slate-500' }}">
-                            @if($currentStep > $stepNum)
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                    <div class="flex flex-col items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-full flex items-center justify-center font-black text-xs transition-all duration-300
+                            {{ $calcStep >= $stepNum
+                                ? 'bg-[#FF5A09] text-white shadow-lg shadow-[#FF5A09]/40 ring-4 ring-[#FF5A09]/15'
+                                : 'bg-slate-900 border border-slate-800 text-slate-600' }}">
+                            @if($calcStep > $stepNum)
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                             @else
                                 {{ $stepNum }}
                             @endif
-                        </button>
-                        <span class="text-xs mt-3 font-semibold tracking-wide transition-colors {{ $currentStep >= $stepNum ? 'text-slate-200 font-bold' : 'text-slate-600' }}">
+                        </div>
+                        <span class="text-[10px] font-bold tracking-widest uppercase transition-colors {{ $calcStep >= $stepNum ? 'text-slate-300' : 'text-slate-700' }}">
                             {{ $stepName }}
                         </span>
                     </div>
@@ -223,11 +381,17 @@ $submitBooking = function() {
         </div>
 
         {{-- ==================== STEP 1: PILIH BARBER ==================== --}}
-        @if($currentStep == 1)
-            <div class="text-center space-y-3 mb-10">
-                <span class="text-xs font-bold tracking-widest text-[#FF5A09] uppercase bg-[#FF5A09]/10 px-3 py-1 rounded-full">Step 01</span>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">CHOOSE <span class="text-[#FF5A09]">BARBERMAN</span></h1>
-                <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Pilih barberman profesional yang siap mengubah penampilanmu.</p>
+        <div class="step-section mb-24">
+
+            {{-- Editorial Section Header --}}
+            <div class="section-rule mb-10">
+                <div class="flex flex-col items-center text-center shrink-0 px-4">
+                    <span class="text-[9px] font-black tracking-[0.25em] text-[#FF5A09] uppercase mb-2">Step 01</span>
+                    <h2 class="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter text-white leading-none">
+                        PILIH <span style="background: linear-gradient(90deg,#FF5A09,#ff9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">BARBERMAN</span>
+                    </h2>
+                    <p class="text-slate-500 text-xs mt-2 font-medium max-w-xs">Pilih barberman profesional yang siap mengubah penampilanmu.</p>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -238,319 +402,404 @@ $submitBooking = function() {
                     @endphp
                     
                     @if($isInactive)
-                        <div class="bg-slate-900/20 backdrop-blur-md border border-red-900/30 rounded-2xl p-5 flex items-center justify-between opacity-50 cursor-not-allowed select-none">
-                            <div class="flex items-center gap-4">
-                                <div class="w-16 h-16 rounded-full bg-slate-800/90 border-2 border-red-900/40 overflow-hidden flex items-center justify-center">
-                                    @if($barber->photo)
-                                        <img src="{{ asset('storage/' . $barber->photo) }}" alt="{{ $barber->name }}" class="w-full h-full object-cover grayscale">
-                                    @else
-                                        <span class="text-3xl grayscale">💈</span>
-                                    @endif
-                                </div>
-                                
-                                <div class="text-left">
-                                    <h3 class="font-bold text-lg text-slate-400 line-through">{{ $barber->name }}</h3>
-                                    <div class="inline-flex items-center gap-1.5 mt-1 text-xs bg-red-500/10 text-red-500 px-2.5 py-0.5 rounded-full font-semibold tracking-wide uppercase">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                        Libur
-                                    </div>
+                        <div class="relative bg-slate-900/25 border border-slate-800/40 rounded-2xl p-5 flex items-center gap-4 opacity-40 cursor-not-allowed select-none overflow-hidden">
+                            <div class="w-[68px] h-[68px] rounded-xl bg-slate-800 border border-slate-700/50 overflow-hidden shrink-0">
+                                @if($barber->photo)
+                                    <img src="{{ asset('storage/' . $barber->photo) }}" alt="{{ $barber->name }}" class="w-full h-full object-cover grayscale">
+                                @else
+                                    <div class="w-full h-full flex items-center justify-center text-2xl">💈</div>
+                                @endif
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-bold text-base text-slate-500 line-through truncate">{{ $barber->name }}</h3>
+                                <div class="inline-flex items-center gap-1.5 mt-1.5 text-[9px] bg-red-500/10 text-red-500 px-2 py-0.5 rounded-full font-black tracking-[0.15em] uppercase">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                                    Sedang Libur
                                 </div>
                             </div>
-                            
-                            <div class="text-xs font-bold text-red-500/70 uppercase tracking-wider bg-red-500/5 px-2.5 py-1 rounded-md border border-red-500/10">
-                                OFF
-                            </div>
+                            <div class="text-[9px] font-black text-red-500/40 uppercase tracking-widest shrink-0">OFF</div>
                         </div>
                     @else
                         <div wire:click="$set('selectedBarber', {{ $barber->id }})" 
-                             class="group bg-slate-900/40 backdrop-blur-md border rounded-2xl p-5 flex items-center justify-between hover:border-[#FF5A09]/40 transition-all duration-300 cursor-pointer {{ $isBarberSelected ? 'border-[#FF5A09] bg-[#FF5A09]/5 ring-1 ring-[#FF5A09]/30' : 'border-slate-800/80' }}">
-                            <div class="flex items-center gap-4">
-                                <div class="w-16 h-16 rounded-full bg-slate-800/90 border-2 {{ $isBarberSelected ? 'border-[#FF5A09]' : 'border-slate-700/80' }} overflow-hidden flex items-center justify-center group-hover:scale-105 transition-all duration-300">
+                             class="group relative backdrop-blur-sm border rounded-2xl p-5 flex items-center gap-4 cursor-pointer transition-all duration-300 overflow-hidden
+                                {{ $isBarberSelected 
+                                    ? 'bg-[#FF5A09]/5 barber-card-selected' 
+                                    : 'bg-slate-900/40 border-slate-800/60 hover:border-slate-700 hover:bg-slate-900/60' }}">
+
+                            @if($isBarberSelected)
+                                <div class="absolute inset-0 bg-gradient-to-br from-[#FF5A09]/8 to-transparent pointer-events-none"></div>
+                            @endif
+
+                            {{-- Photo --}}
+                            <div class="relative shrink-0">
+                                <div class="w-[68px] h-[68px] rounded-xl overflow-hidden border-2 transition-all duration-300
+                                    {{ $isBarberSelected ? 'border-[#FF5A09] photo-ring-active' : 'border-slate-700/50 group-hover:border-slate-600' }}">
                                     @if($barber->photo)
-                                        <img src="{{ asset('storage/' . $barber->photo) }}" alt="{{ $barber->name }}" class="w-full h-full object-cover">
+                                        <img src="{{ asset('storage/' . $barber->photo) }}" alt="{{ $barber->name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
                                     @else
-                                        <span class="text-3xl">💈</span>
+                                        <div class="w-full h-full flex items-center justify-center text-2xl bg-slate-800">💈</div>
                                     @endif
                                 </div>
-                                
-                                <div class="text-left">
-                                    <h3 class="font-bold text-lg text-white group-hover:text-[#FF5A09] transition-colors duration-300">{{ $barber->name }}</h3>
-                                    <div class="flex items-center gap-1.5 mt-1 text-xs text-[#FF5A09] font-medium tracking-wide">
-                                        <span>Barberman</span>
-                                    </div>
-                                </div>
+                                <span class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#070c16] shadow-sm shadow-emerald-400/50"></span>
                             </div>
-                            
-                            <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300 {{ $isBarberSelected ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
+
+                            {{-- Info --}}
+                            <div class="flex-1 min-w-0 relative">
+                                <h3 class="font-bold text-lg text-white group-hover:text-[#FF5A09] transition-colors duration-300 truncate">{{ $barber->name }}</h3>
+                                <div class="flex items-center gap-1.5 mt-1">
+                                    <svg class="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                    <span class="text-[11px] text-slate-400 font-medium">Professional Barberman</span>
+                                </div>
+                                <div class="mt-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-emerald-400">✓ Tersedia</div>
+                            </div>
+
+                            {{-- Selector --}}
+                            <div class="shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300
+                                {{ $isBarberSelected ? 'border-[#FF5A09] bg-[#FF5A09] shadow-md shadow-[#FF5A09]/40' : 'border-slate-700 group-hover:border-slate-500' }}">
                                 @if($isBarberSelected)
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    <svg class="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                                     </svg>
                                 @endif
                             </div>
                         </div>
                     @endif
                 @empty
-                    <div class="col-span-2 bg-slate-900/20 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-500">Belum ada data Barber yang terdaftar.</div>
+                    <div class="col-span-2 border border-dashed border-slate-800 rounded-2xl p-16 text-center">
+                        <div class="text-4xl mb-3">💈</div>
+                        <p class="text-slate-500 font-medium">Belum ada barberman terdaftar.</p>
+                    </div>
                 @endforelse
             </div>
-
-            <div class="mt-10 flex justify-end">
-                <button wire:click="nextToService" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
-                    Pilih Layanan <span class="group-hover:translate-x-1 transition-transform">➔</span>
-                </button>
-            </div>
-        @endif
+        </div>
 
         {{-- ==================== STEP 2: PILIH LAYANAN ==================== --}}
-        @if($currentStep == 2)
-            <div class="text-center space-y-3 mb-10">
-                <span class="text-xs font-bold tracking-widest text-[#FF5A09] uppercase bg-[#FF5A09]/10 px-3 py-1 rounded-full">Step 02</span>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">CHOOSE <span class="text-[#FF5A09]">SERVICE</span></h1>
-                <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Pilihan treatment terbaik dari kami.</p>
+        @if($selectedBarber)
+        <div class="step-section mb-24">
+
+            <div class="section-rule mb-10">
+                <div class="flex flex-col items-center text-center shrink-0 px-4">
+                    <span class="text-[9px] font-black tracking-[0.25em] text-[#FF5A09] uppercase mb-2">Step 02</span>
+                    <h2 class="text-3xl md:text-4xl font-black tracking-tighter text-white leading-none">
+                        PILIH <span style="background: linear-gradient(90deg,#FF5A09,#ff9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">LAYANAN</span>
+                    </h2>
+                    <p class="text-slate-500 text-xs mt-2 font-medium max-w-xs">Treatment premium terbaik dari kami, bisa pilih lebih dari satu.</p>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-w-6xl mx-auto px-4">
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4">
                 @foreach($services as $service)
-                    <label class="relative flex flex-col justify-between p-3.5 rounded-lg bg-[#1C2541] border transition duration-150 ease-in-out cursor-pointer hover:border-[#FF5A09]/50 select-none
-                        {{ in_array($service->id, $selectedServices ?? []) ? 'border-[#FF5A09] ring-1 ring-[#FF5A09]/30' : 'border-slate-700/70' }}">
-                        
-                        <input type="checkbox" wire:model="selectedServices" value="{{ $service->id }}" wire:change="nextToTime" class="sr-only">
+                    @php $isSvcSelected = in_array($service->id, $selectedServices ?? []); @endphp
+                    <label class="group relative flex flex-col justify-between p-4 rounded-2xl border cursor-pointer select-none transition-all duration-200
+                        {{ $isSvcSelected 
+                            ? 'bg-[#FF5A09]/5 border-[#FF5A09]/50 service-card-selected' 
+                            : 'bg-slate-900/50 border-slate-800/60 hover:border-slate-700 hover:bg-slate-900/80' }}">
+                        <input type="checkbox" wire:model.live="selectedServices" value="{{ $service->id }}" class="sr-only">
 
-                        <div>
-                            <div class="flex justify-between items-start gap-2">
-                                <h3 class="font-bold text-white text-sm tracking-wide capitalize line-clamp-1">
-                                    {{ $service->name }}
-                                </h3>
-                                
-                                <div class="flex-shrink-0 w-4 h-4 rounded border flex items-center justify-center transition
-                                    {{ in_array($service->id, $selectedServices ?? []) ? 'bg-[#FF5A09] border-[#FF5A09]' : 'border-slate-500' }}">
-                                    @if(in_array($service->id, $selectedServices ?? []))
-                                        <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                                        </svg>
-                                    @endif
-                                </div>
+                        <div class="flex justify-between items-start gap-2 mb-3">
+                            <h3 class="font-bold text-sm text-white leading-tight capitalize line-clamp-2 flex-1">{{ $service->name }}</h3>
+                            <div class="shrink-0 w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-all duration-200 mt-0.5
+                                {{ $isSvcSelected ? 'bg-[#FF5A09] border-[#FF5A09]' : 'border-slate-600 group-hover:border-slate-400' }}">
+                                @if($isSvcSelected)
+                                    <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                @endif
                             </div>
-
-                            <div class="mt-1 flex items-center gap-1 text-[11px] text-slate-400 font-medium">
-                                <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                {{ $service->duration }} Menit
-                            </div>
-
-                            <p class="mt-2 text-[11px] text-slate-400/80 line-clamp-2 leading-relaxed min-h-[32px]">
-                                {{ $service->description ?? 'Perawatan rambut premium pilihan.' }}
-                            </p>
                         </div>
 
-                        <div class="mt-3 pt-2 border-t border-slate-700/40 flex items-center justify-between">
-                            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Harga</span>
-                            <span class="text-sm font-extrabold text-[#FF5A09]">
+                        <div class="flex items-center gap-1 text-[10px] text-slate-500 font-semibold mb-2">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            {{ $service->duration }} menit
+                        </div>
+
+                        <p class="text-[10px] text-slate-500/80 leading-relaxed line-clamp-2 min-h-[28px] mb-3">
+                            {{ $service->description ?? 'Perawatan rambut premium.' }}
+                        </p>
+
+                        <div class="pt-2.5 border-t border-slate-800/50 flex items-center justify-between">
+                            <span class="text-[9px] text-slate-600 uppercase font-black tracking-widest">Harga</span>
+                            <span class="text-sm font-black {{ $isSvcSelected ? 'text-[#FF5A09]' : 'text-slate-300' }}">
                                 Rp {{ number_format($service->price, 0, ',', '.') }}
                             </span>
                         </div>
                     </label>
                 @endforeach
             </div>
-
-            <div class="mt-10 flex justify-start items-center gap-4">
-                <button wire:click="backToBarber" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
-                    ← Kembali
-                </button>
-            </div>
+        </div>
         @endif
 
         {{-- ==================== STEP 3: PILIH JADWAL TANGGAL & JAM ==================== --}}
-        @if($currentStep == 3)
-            <div class="text-center space-y-3 mb-10">
-                <span class="text-xs font-bold tracking-widest text-[#FF5A09] uppercase bg-[#FF5A09]/10 px-3 py-1 rounded-full">Step 03</span>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">MANAGE <span class="text-[#FF5A09]">TIME</span></h1>
-                <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Sesuaikan waktu kedatangan anda.</p>
+        @if($selectedBarber && !empty($selectedServices))
+        <div class="step-section mb-24">
+
+            <div class="section-rule mb-10">
+                <div class="flex flex-col items-center text-center shrink-0 px-4">
+                    <span class="text-[9px] font-black tracking-[0.25em] text-[#FF5A09] uppercase mb-2">Step 03</span>
+                    <h2 class="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter text-white leading-none">
+                        ATUR <span style="background: linear-gradient(90deg,#FF5A09,#ff9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">JADWAL</span>
+                    </h2>
+                    <p class="text-slate-500 text-xs mt-2 font-medium max-w-xs">Tentukan tanggal dan slot waktu kedatanganmu.</p>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-                <div class="bg-slate-900/40 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 space-y-4">
-                    <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 text-left">Pilih Tanggal</label>
-                    <div class="relative">
-                        <input type="date" min="{{ date('Y-m-d') }}" wire:model.live="selectedDate" class="w-full bg-slate-900 border border-slate-700/60 text-white rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#FF5A09] focus:ring-1 focus:ring-[#FF5A09]/30 text-sm font-semibold tracking-wide cursor-pointer appearance-none" style="color-scheme: dark;">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
+
+                {{-- Date Picker --}}
+                <div class="bg-slate-900/50 backdrop-blur-sm border border-slate-800/60 rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-[#FF5A09]/10 flex items-center justify-center">
+                            <svg class="w-3.5 h-3.5 text-[#FF5A09]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <label class="text-[9px] font-black uppercase tracking-[0.15em] text-slate-500">Pilih Tanggal</label>
                     </div>
+                    <input type="date" min="{{ date('Y-m-d') }}" wire:model.live="selectedDate"
+                        class="w-full bg-slate-950/80 border border-slate-800/60 text-white rounded-xl px-4 py-3.5 focus:outline-none focus:border-[#FF5A09] focus:ring-1 focus:ring-[#FF5A09]/30 text-sm font-bold cursor-pointer appearance-none transition-all duration-200"
+                        style="color-scheme: dark;">
+                    <p class="text-[10px] text-slate-600">Pilih tanggal mulai hari ini.</p>
                 </div>
 
-                <div class="bg-slate-900/40 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 md:col-span-2 space-y-4">
-                    <label class="block text-xs font-bold uppercase tracking-widest text-slate-400 text-left">Slot Waktu Tersedia</label>
+                {{-- Time Slots --}}
+                <div class="bg-slate-900/50 backdrop-blur-sm border border-slate-800/60 rounded-2xl p-5 md:col-span-2 space-y-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-[#FF5A09]/10 flex items-center justify-center">
+                            <svg class="w-3.5 h-3.5 text-[#FF5A09]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <label class="text-[9px] font-black uppercase tracking-[0.15em] text-slate-500">Slot Waktu Tersedia</label>
+                    </div>
                     
-                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
                         @foreach($availableTimes as $time)
     @php 
-        // 1. Cek apakah slot sudah dibooking orang lain
         $isBooked = in_array($time, $bookedTimes); 
-
-        // 2. Set Zona Waktu ke Asia/Jakarta agar jam server sinkron dengan WIB
         date_default_timezone_set('Asia/Jakarta');
-
         $isToday = $selectedDate === date('Y-m-d');
-        
-        // 3. Konversi waktu slot dan waktu sekarang ke format UNIX timestamp untuk dibanding
         $slotTimestamp = strtotime(date('Y-m-d ') . trim($time));
-        $currentTimestamp = time(); // Jam server saat ini beserta detiknya
-
-        // Jika hari ini dan waktu slot sudah lewat dari jam sekarang
+        $currentTimestamp = time();
         $isPastTime = $isToday && ($slotTimestamp <= $currentTimestamp);
-
-        // 4. Tombol otomatis dikunci jika sudah dibooking ATAU jamnya sudah terlewat
-        $isDisabled = $isBooked || $isPastTime;
+        $isDisabled = $isBooked;
+        $isSelected = ($selectedTime == $time);
     @endphp
+
+    @if(!$isPastTime)
     <button 
         type="button"
         wire:click="$set('selectedTime', '{{ $time }}')" 
         {{ $isDisabled ? 'disabled' : '' }}
-        class="py-3.5 rounded-xl border font-bold text-sm tracking-wide transition-all duration-200
+        class="time-slot py-3.5 rounded-xl border font-bold text-xs tracking-wider transition-all duration-200 flex flex-col items-center justify-center gap-1
             @if($isBooked)
-                bg-slate-900/30 border-slate-900 text-slate-600 line-through cursor-not-allowed
-            @elseif($isPastTime)
-                bg-slate-950/40 border-slate-900/60 text-slate-600/70 cursor-not-allowed opacity-40
-            @elseif($selectedTime == $time) 
-                bg-[#FF5A09] border-[#FF5A09] text-white shadow-lg shadow-[#FF5A09]/20 scale-[1.03]
+                bg-slate-900/20 border-slate-800/30 text-slate-700 cursor-not-allowed
+            @elseif($isSelected) 
+                bg-[#FF5A09] border-[#FF5A09] text-white shadow-lg shadow-[#FF5A09]/30 scale-[1.04]
             @else 
-                bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-600 hover:bg-slate-800/40
+                bg-slate-900/60 border-slate-800/60 text-slate-400 hover:border-[#FF5A09]/50 hover:text-white hover:bg-slate-800/60
             @endif">
-        {{ str_replace(':', '.', $time) }}
+        <span class="font-black text-sm">{{ str_replace(':', '.', $time) }}</span>
+        @if($isBooked)
+            <span class="text-[8px] font-black text-red-500/60 uppercase tracking-widest">Penuh</span>
+        @elseif($isSelected)
+            <span class="text-[8px] font-black text-white/60 uppercase tracking-widest">Dipilih</span>
+        @endif
     </button>
+    @endif
 @endforeach
+                    </div>
+
+                    {{-- Legend --}}
+                    <div class="flex items-center gap-5 pt-2 border-t border-slate-800/40">
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-2.5 h-2.5 rounded-sm bg-[#FF5A09]"></div>
+                            <span class="text-[10px] text-slate-500 font-medium">Dipilih</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-2.5 h-2.5 rounded-sm bg-slate-800/30 border border-slate-700/30"></div>
+                            <span class="text-[10px] text-slate-500 font-medium">Penuh</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="w-2.5 h-2.5 rounded-sm bg-slate-800/60 border border-slate-700/60"></div>
+                            <span class="text-[10px] text-slate-500 font-medium">Tersedia</span>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <div class="mt-10 flex justify-between items-center gap-4">
-                <button wire:click="backToService" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
-                    ← Kembali
-                </button>
-                <button wire:click="nextToPayment" class="group bg-[#FF5A09] hover:bg-[#e04f08] text-white font-bold px-8 py-4 rounded-xl shadow-lg shadow-[#FF5A09]/20 transition-all duration-300 flex items-center gap-2 text-sm md:text-base tracking-wide">
-                    Konfirmasi & Bayar <span class="group-hover:translate-x-1 transition-transform">➔</span>
-                </button>
-            </div>
+        </div>
         @endif
 
         {{-- ==================== STEP 4: RINGKASAN & INVOICE PEMBAYARAN ==================== --}}
-        @if($currentStep == 4)
-            <div class="text-center space-y-3 mb-10">
-                <span class="text-xs font-bold tracking-widest text-emerald-500 uppercase bg-emerald-500/10 px-3 py-1 rounded-full">Langkah Akhir</span>
-                <h1 class="text-3xl md:text-5xl font-black tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">RINGKASAN <span class="text-[#FF5A09]">ORDER</span></h1>
-                <p class="text-slate-400 text-sm md:text-base max-w-md mx-auto">Pastikan detail pesanan dan jadwal kedatanganmu sudah benar.</p>
+        @if($selectedBarber && !empty($selectedServices) && $selectedTime)
+        <div class="step-section mb-10">
+
+            <div class="section-rule mb-10">
+                <div class="flex flex-col items-center text-center shrink-0 px-4">
+                    <span class="text-[9px] font-black tracking-[0.25em] text-emerald-400 uppercase mb-2">✦ Langkah Akhir</span>
+                    <h2 class="text-2xl sm:text-3xl md:text-4xl font-black tracking-tighter text-white leading-none">
+                        RINGKASAN <span style="background: linear-gradient(90deg,#FF5A09,#ff9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">ORDER</span>
+                    </h2>
+                    <p class="text-slate-500 text-xs mt-2 font-medium max-w-xs">Pastikan detail pesanan dan jadwal kedatanganmu sudah benar.</p>
+                </div>
             </div>
 
-            <div class="bg-slate-900/40 backdrop-blur-md border border-slate-800/80 rounded-3xl p-6 md:p-8 space-y-8 relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-32 h-32 bg-[#FF5A09]/5 rounded-full blur-3xl pointer-events-none"></div>
-                
-                {{-- Detail Invoice --}}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-b border-slate-800/80 pb-6 text-left">
-                    <div class="space-y-3">
-                        <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500 block">Waktu & Artist</span>
-                        <div class="space-y-1.5">
-                            <p class="font-extrabold text-xl text-white tracking-tight flex items-center gap-2">
-                                📅 {{ date('d F Y', strtotime($selectedDate)) }}
-                            </p>
-                            <p class="font-semibold text-slate-300 text-sm flex items-center gap-2">
-                                ⏱️ Pukul {{ $selectedTime }} WIB
-                            </p>
-                            <p class="text-[#FF5A09] font-bold text-sm bg-[#FF5A09]/10 px-3 py-1 rounded-md inline-block mt-1">
-                                💈 Baberman: {{ $summaryBarber?->name ?? '-' }}
-                            </p>
+            {{-- Receipt Card --}}
+            <div class="receipt-card rounded-3xl p-6 md:p-8 space-y-7 relative overflow-hidden">
+
+                {{-- Decorative corner orbs --}}
+                <div class="absolute -top-24 -right-24 w-64 h-64 bg-[#FF5A09]/6 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-indigo-500/4 rounded-full blur-3xl pointer-events-none"></div>
+
+                {{-- Receipt Header --}}
+                <div class="flex items-center justify-between pb-5 border-b border-slate-800/50">
+                    <div>
+                        <div class="text-[9px] font-black tracking-[0.2em] text-[#FF5A09] uppercase mb-0.5">Ganfall Barbershop</div>
+                        <div class="text-xs text-slate-500 font-medium">Reservasi via Web</div>
+                    </div>
+                    <div class="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-[9px] font-black text-emerald-400 uppercase tracking-[0.15em]">Siap Dikonfirmasi</span>
+                    </div>
+                </div>
+
+                {{-- Detail Grid --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-7">
+
+                    {{-- Schedule Info --}}
+                    <div class="space-y-4">
+                        <span class="text-[9px] font-black uppercase tracking-[0.15em] text-slate-600 block">Jadwal & Barberman</span>
+                        <div class="space-y-3">
+
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-slate-800/80 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 text-[#FF5A09]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-500 font-medium mb-0.5">Tanggal</div>
+                                    <div class="font-bold text-white text-sm">{{ date('d F Y', strtotime($selectedDate)) }}</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-slate-800/80 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4 text-[#FF5A09]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-500 font-medium mb-0.5">Waktu</div>
+                                    <div class="font-bold text-white text-sm">Pukul {{ $selectedTime }} WIB</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-[#FF5A09]/10 border border-[#FF5A09]/20 flex items-center justify-center shrink-0 overflow-hidden">
+                                    @if($summaryBarber?->photo)
+                                        <img src="{{ asset('storage/' . $summaryBarber->photo) }}" class="w-full h-full object-cover">
+                                    @else
+                                        <span class="text-sm">💈</span>
+                                    @endif
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-500 font-medium mb-0.5">Barberman</div>
+                                    <div class="font-bold text-[#FF5A09] text-sm">{{ $summaryBarber?->name ?? '-' }}</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    
+
+                    {{-- Services --}}
                     <div class="space-y-3">
-                        <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500 block">Layanan Terpilih</span>
-                        <div class="space-y-2.5 max-h-[150px] overflow-y-auto pr-2 custom-scrollbar">
+                        <span class="text-[9px] font-black uppercase tracking-[0.15em] text-slate-600 block">Layanan Terpilih</span>
+                        <div class="space-y-2 max-h-[170px] overflow-y-auto custom-scrollbar pr-1">
                             @foreach($summaryServices as $item)
-                                <div class="flex justify-between items-center bg-slate-900/60 border border-slate-800/50 p-2.5 rounded-xl text-sm">
-                                    <span class="text-slate-300 font-medium">{{ $item->name }}</span>
-                                    <span class="font-bold text-white">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
+                                <div class="flex justify-between items-center bg-slate-950/60 border border-slate-800/40 px-3 py-2.5 rounded-xl">
+                                    <span class="text-slate-300 font-medium text-sm">{{ $item->name }}</span>
+                                    <span class="font-bold text-white text-sm shrink-0 ml-2">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
                                 </div>
                             @endforeach
                         </div>
                     </div>
                 </div>
 
-                {{-- PILIHAN METODE PEMBAYARAN --}}
-                <div class="text-left space-y-3 border-b border-slate-800/80 pb-6">
-                    <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500 block">Pilih Metode Pembayaran</span>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        
-                        <label class="relative flex items-center justify-between p-4 bg-slate-900/50 border rounded-2xl cursor-pointer transition-all duration-200 select-none
-                            {{ $paymentMethod === 'cash' ? 'border-[#FF5A09] bg-[#FF5A09]/5 ring-1 ring-[#FF5A09]/30' : 'border-slate-800 hover:border-slate-700' }}">
+                {{-- Payment Method --}}
+                <div class="space-y-3 pt-2 border-t border-slate-800/50">
+                    <span class="text-[9px] font-black uppercase tracking-[0.15em] text-slate-600 block">Metode Pembayaran</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                        <label class="relative flex items-center gap-3 p-4 border rounded-2xl cursor-pointer transition-all duration-200 select-none
+                            {{ $paymentMethod === 'cash' ? 'bg-[#FF5A09]/5 border-[#FF5A09]/50' : 'bg-slate-950/50 border-slate-800/50 hover:border-slate-700' }}">
                             <input type="radio" wire:model.live="paymentMethod" value="cash" class="sr-only">
-                            <div class="flex items-center gap-3">
-                                <div class="p-2 bg-[#FF5A09]/10 rounded-xl text-[#FF5A09]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <p class="text-sm font-bold text-white">Bayar di Kasir</p>
-                                    <p class="text-xs text-slate-400">Tunai / QRIS setelah cukur</p>
-                                </div>
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ $paymentMethod === 'cash' ? 'bg-[#FF5A09]/15' : 'bg-slate-800/80' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 {{ $paymentMethod === 'cash' ? 'text-[#FF5A09]' : 'text-slate-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                                </svg>
                             </div>
-                            <div class="w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-200 {{ $paymentMethod === 'cash' ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-bold text-white">Bayar di Kasir</p>
+                                <p class="text-xs text-slate-500 mt-0.5">Tunai / QRIS setelah cukur</p>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 {{ $paymentMethod === 'cash' ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
                                 @if($paymentMethod === 'cash')
-                                    <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                    <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                 @endif
                             </div>
                         </label>
 
-                        <label class="relative flex items-center justify-between p-4 bg-slate-900/50 border rounded-2xl cursor-pointer transition-all duration-200 select-none
-                            {{ $paymentMethod === 'doku' ? 'border-[#FF5A09] bg-[#FF5A09]/5 ring-1 ring-[#FF5A09]/30' : 'border-slate-800 hover:border-slate-700' }}">
+                        <label class="relative flex items-center gap-3 p-4 border rounded-2xl cursor-pointer transition-all duration-200 select-none
+                            {{ $paymentMethod === 'doku' ? 'bg-blue-500/5 border-blue-500/40' : 'bg-slate-950/50 border-slate-800/50 hover:border-slate-700' }}">
                             <input type="radio" wire:model.live="paymentMethod" value="doku" class="sr-only">
-                            <div class="flex items-center gap-3">
-                                <div class="p-2 bg-blue-500/10 rounded-xl text-blue-400">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                                    </svg>
-                                </div>
-                                <div>
-                                    <p class="text-sm font-bold text-white">Online Payment</p>
-                                    <p class="text-xs text-slate-400">Transfer / GoPay / ShopeePay</p>
-                                </div>
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ $paymentMethod === 'doku' ? 'bg-blue-500/15' : 'bg-slate-800/80' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 {{ $paymentMethod === 'doku' ? 'text-blue-400' : 'text-slate-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                                </svg>
                             </div>
-                            <div class="w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-200 {{ $paymentMethod === 'doku' ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-bold text-white">Online Payment</p>
+                                <p class="text-xs text-slate-500 mt-0.5">Qris</p>
+                            </div>
+                            <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all duration-200 {{ $paymentMethod === 'doku' ? 'border-[#FF5A09] bg-[#FF5A09]' : 'border-slate-700' }}">
                                 @if($paymentMethod === 'doku')
-                                    <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                                    <svg class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
                                 @endif
                             </div>
                         </label>
-
                     </div>
                 </div>
 
-                {{-- Grand Total & Submit --}}
-                <div class="flex flex-col sm:flex-row justify-between items-center gap-5 pt-2">
+                {{-- Grand Total & CTA --}}
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-6 pt-5 border-t border-dashed border-slate-800/50">
                     <div class="text-center sm:text-left">
-                        <span class="text-[11px] font-bold uppercase tracking-widest text-slate-500 block mb-0.5">Total Pembayaran</span>
-                        <p class="text-3xl md:text-4xl font-black text-[#FF5A09] tracking-tight">Rp {{ number_format($summaryServices->sum('price'), 0, ',', '.') }}</p>
+                        <span class="text-[9px] font-black uppercase tracking-[0.15em] text-slate-600 block mb-1">Total Pembayaran</span>
+                        <p class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter leading-none" style="background: linear-gradient(135deg,#FF5A09,#ff9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">
+                            Rp {{ number_format($summaryServices->sum('price'), 0, ',', '.') }}
+                        </p>
+                        <span class="text-[10px] text-slate-600 font-medium mt-1 block">Sudah termasuk semua layanan</span>
                     </div>
                     
-                    <button wire:click="submitBooking" wire:loading.attr="disabled" class="w-full sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 disabled:from-emerald-800 text-white font-black px-10 py-4 rounded-xl shadow-xl shadow-emerald-500/10 transition-all duration-300 text-sm md:text-base flex items-center justify-center gap-2 tracking-wide group">
-                        <span wire:loading.remove class="flex items-center gap-2">
-                            {{ $paymentMethod === 'cash' ? 'Konfirmasi Booking' : 'Konfirmasi Bayar' }}
+                    <button wire:click="submitBooking" wire:loading.attr="disabled"
+                        class="btn-confirm w-full sm:w-auto text-white font-black px-10 py-4 rounded-2xl text-sm flex items-center justify-center gap-2.5 tracking-wide shadow-xl shadow-emerald-500/20 disabled:opacity-60 disabled:cursor-not-allowed">
+                        <span wire:loading.remove class="flex items-center gap-2.5">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            {{ $paymentMethod === 'cash' ? 'Konfirmasi Booking' : 'Konfirmasi & Bayar' }}
                         </span>
-                        <span wire:loading.flex class="flex items-center justify-center gap-2">
-                            <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span wire:loading.flex class="flex items-center justify-center gap-2.5">
+                            <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
                             Memproses...
                         </span>
                     </button>
                 </div>
             </div>
-
-            <div class="mt-10 flex justify-start">
-                <button wire:click="backToTime" class="border border-slate-800 bg-slate-900/20 text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold px-6 py-4 rounded-xl transition-all text-sm">
-                    ← Ganti Jadwal Waktu
-                </button>
-            </div>
+        </div>
         @endif
 
     </div>
 
     {{-- Doku payment uses direct redirect, no script library required --}}
+</div>
 </div>

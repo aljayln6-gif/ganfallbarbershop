@@ -144,6 +144,8 @@ class BookingForm
                     ->options([
                         'cash' => 'Cash (Tunai)',
                         'qris' => 'QRIS (Kasir)',
+                        'doku' => 'QRIS ONLINE (Belum Bayar)',
+                        'QRIS (Online)' => 'QRIS ONLINE (Lunas)',
                     ])
                     ->default('cash')
                     ->native(false)

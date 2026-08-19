@@ -108,7 +108,7 @@ class DokuCallbackController extends Controller
                     $pesanWA = "*GANFALL BARBERSHOP*\n\n".
                                "Halo " . $user->name . ", pembayaran reservasi via web Anda telah berhasil.\n\n".
                                "*Detail Reservasi:*\n".
-                               "No Reservasi: GNFL" . date('md', strtotime($booking->booking_date)) . " - " . $booking->id . "\n".
+                               "No Reservasi: GNFL0298" . $booking->id . "\n".
                                "Pelanggan: " . $user->name . "\n".
                                "Layanan: " . $servicesText . "\n".
                                "Barberman: " . $barberName . "\n".

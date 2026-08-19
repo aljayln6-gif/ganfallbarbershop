@@ -71,7 +71,7 @@ class VisitorListWidget extends BaseWidget
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label('Aktivitas Terakhir')
-                    ->dateTime('d M Y, H:i')
+                    ->formatStateUsing(fn ($state) => \Carbon\Carbon::parse($state)->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB')
                     ->description(fn ($record) => $record->updated_at->diffForHumans())
                     ->alignEnd(),
             ])

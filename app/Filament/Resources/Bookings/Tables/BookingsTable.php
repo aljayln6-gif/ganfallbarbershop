@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Bookings\Tables;
 
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +14,7 @@ class BookingsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('id', 'desc')
             ->columns([
                 // 1. MENGUBAH ID MENJADI KODE TRANSAKSI (MASKING)
                 TextColumn::make('id')
@@ -41,9 +42,17 @@ class BookingsTable
                     ->label('Barber')
                     ->sortable(),
 
+                TextColumn::make('created_at')
+                    ->label('Tanggal Booking')
+                    ->dateTime('d M Y, H:i \W\I\B')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: false),
+
                 TextColumn::make('booking_date')
-                    ->label('Tanggal')
-                    ->date('d M Y')
+                    ->label('Tanggal Pelaksanaan')
+                    ->date('d F Y')
+                    ->color('success')
+                    ->weight(\Filament\Support\Enums\FontWeight::Bold)
                     ->sortable(),
 
                 TextColumn::make('start_time')
@@ -57,6 +66,24 @@ class BookingsTable
                         'walk in' => 'gray',
                         'booking web' => 'info',
                         default => 'gray',
+                    }),
+
+                TextColumn::make('payment_method')
+                    ->label('Metode Pembayaran')
+                    ->badge()
+                    ->formatStateUsing(function (?string $state) {
+                        if (!$state) return '-';
+                        if (in_array(strtolower($state), ['cash', 'qris'])) {
+                            return 'Bayar di Kasir';
+                        }
+                        return 'Online Payment';
+                    })
+                    ->color(function (?string $state) {
+                        if (!$state) return 'gray';
+                        if (in_array(strtolower($state), ['cash', 'qris'])) {
+                            return 'success';
+                        }
+                        return 'info';
                     }),
 
                 TextColumn::make('status')
@@ -81,27 +108,35 @@ class BookingsTable
                     }),
             ])
             ->filters([
-                // Filter Dropdown untuk Cek Hari Ini & Minggu Ini
-                SelectFilter::make('periode_booking')
-                    ->label('Rentang Waktu')
-                    ->options([
-                        'today' => 'Hari Ini',
-                        'this_week' => 'Minggu Ini',
+                Filter::make('booking_date')
+                    ->form([
+                        \Filament\Forms\Components\DatePicker::make('date_from')
+                            ->label('Dari Tanggal')
+                            ->default(now()),
+                        \Filament\Forms\Components\DatePicker::make('date_until')
+                            ->label('Sampai Tanggal')
+                            ->default(now()),
                     ])
-                    ->default('today')
-                    ->query(function (Builder $query, array $data) {
-                        if ($data['value'] === 'today') {
-                            return $query->whereDate('booking_date', Carbon::today());
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['date_from'],
+                                fn (Builder $query, $date): Builder => $query->whereDate('booking_date', '>=', $date),
+                            )
+                            ->when(
+                                $data['date_until'],
+                                fn (Builder $query, $date): Builder => $query->whereDate('booking_date', '<=', $date),
+                            );
+                    })
+                    ->indicateUsing(function (array $data): array {
+                        $indicators = [];
+                        if ($data['date_from'] ?? null) {
+                            $indicators['date_from'] = 'Dari: ' . Carbon::parse($data['date_from'])->format('d M Y');
                         }
-
-                        if ($data['value'] === 'this_week') {
-                            return $query->whereBetween('booking_date', [
-                                Carbon::now()->startOfWeek(),
-                                Carbon::now()->endOfWeek(),
-                            ]);
+                        if ($data['date_until'] ?? null) {
+                            $indicators['date_until'] = 'Sampai: ' . Carbon::parse($data['date_until'])->format('d M Y');
                         }
-
-                        return $query;
+                        return $indicators;
                     }),
             ]);
     }

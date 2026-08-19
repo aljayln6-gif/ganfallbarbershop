@@ -56,49 +56,7 @@ Route::middleware([TrackVisitors::class])->group(function () {
         Volt::route('/booking/history', 'customer.booking-history')->name('booking.history');
         Volt::route('/profile', 'edit-profile')->name('profile');
 
-        // 🔥 FITUR UTAMA: HANDLE NOTIFIKASI CASH / BAYAR DI KASIR
-        Route::get('/booking/cash-success/{id}', function ($id) {
-            // Panggil booking beserta relasi barber dan services agar tidak 'Attempt to read property on null'
-            $booking = Booking::with(['barber', 'services'])->find($id);
 
-            if ($booking && $booking->user_id == Auth::id()) {
-
-                // Update status ke database Ganfall
-                $booking->update([
-                    'payment_status' => 'unpaid',
-                    'status' => 'confirmed',
-                ]);
-
-                $user = Auth::user();
-                // Ambil nomor hp dari kolom 'phone' atau 'phone_number'
-                $rawPhone = $user->phone ?? $user->phone_number ?? null;
-
-                if ($user && $rawPhone) {
-                    $barberName = $booking->barber?->name ?? 'Sembarang Barber';
-                    $servicesText = $booking->services->pluck('name')->implode(', ');
-
-                    $pesanWA = "*GANFALL BARBERSHOP*\n\n".
-                               "Halo " . $user->name . ", Anda telah melakukan reservasi via web.\n\n".
-                               "*Detail Reservasi:*\n".
-                               "No Reservasi: GNFL" . date('md', strtotime($booking->booking_date)) . " - " . $booking->id . "\n".
-                               "Pelanggan: *" . $user->name . "*\n".
-                               "Layanan: " . $servicesText . "\n".
-                               "Barberman: " . $barberName . "\n".
-                               "Tanggal: *" . date('d F Y', strtotime($booking->booking_date)) . "*\n".
-                               "Jam: *" . date('H:i', strtotime($booking->start_time ?? now())) . "* WIB\n".
-                               "Total Biaya: Rp " . number_format($booking->total_price, 0, ',', '.') . "\n\n".
-                               "Metode Pembayaran: *Bayar di Kasir (Tunai/QRIS)*.";
-
-                    SendWhatsAppNotification::dispatch($rawPhone, $pesanWA);
-                } else {
-                    Log::warning('Fonnte gagal mengirim: Nomor telepon user kosong di database.');
-                }
-
-                return redirect()->route('booking.history')->with('success', 'Booking berhasil! Notifikasi jadwal telah dikirim ke WhatsApp kamu.');
-            }
-
-            return redirect()->route('home')->with('error', 'Akses data booking tidak valid.');
-        })->name('booking.cash.success');
 
         Route::post('/logout', function (Request $request) {
             Auth::logout();

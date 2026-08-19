@@ -153,7 +153,7 @@
                                 Masuk
                             </a>
                             <a href="{{ route('register') }}" wire:navigate class="bg-[#FF5A09] hover:bg-[#d84906] text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-md shadow-[#FF5A09]/10 transition-all">
-                                Daftar
+                                Daftar Member
                             </a>
                         </div>
                     @endauth
@@ -193,7 +193,7 @@
                         </a>
                     @else
                         <a href="{{ route('login') }}" wire:navigate @click="mobileMenuOpen = false" class="block px-3 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800">Masuk</a>
-                        <a href="{{ route('register') }}" wire:navigate @click="mobileMenuOpen = false" class="block mx-3 my-2 text-center bg-[#FF5A09] text-white font-bold py-2.5 rounded-xl">Daftar</a>
+                        <a href="{{ route('register') }}" wire:navigate @click="mobileMenuOpen = false" class="block mx-3 my-2 text-center bg-[#FF5A09] text-white font-bold py-2.5 rounded-xl">Daftar Member</a>
                     @endauth
                 </div>
             </div>
