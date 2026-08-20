@@ -66,11 +66,11 @@
                             Lihat Menu Layanan
                         </a>
                     @else
-                        <a href="{{ route('login') }}" wire:navigate class="w-full sm:w-auto text-center bg-gradient-to-r from-[#FF5A09] to-orange-600 hover:from-orange-600 hover:to-[#FF5A09] text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl shadow-[#FF5A09]/20 transition-all duration-300 transform hover:-translate-y-1 text-base md:text-lg">
-                            Masuk
-                        </a>
-                        <a href="{{ route('register') }}" wire:navigate class="w-full sm:w-auto text-center text-[#FF5A09] hover:text-orange-600 font-bold px-8 py-4 rounded-2xl border border-white hover:border-slate-200 bg-white hover:bg-slate-100 transition-all text-sm md:text-base">
+                        <a href="{{ route('register') }}" wire:navigate class="w-full sm:w-auto text-center bg-gradient-to-r from-[#FF5A09] to-orange-600 hover:from-orange-600 hover:to-[#FF5A09] text-white font-extrabold px-8 py-4 rounded-2xl shadow-xl shadow-[#FF5A09]/20 transition-all duration-300 transform hover:-translate-y-1 text-base md:text-lg">
                             Daftar Member
+                        </a>
+                        <a href="{{ route('login') }}" wire:navigate class="w-full sm:w-auto text-center text-[#FF5A09] hover:text-orange-500 font-extrabold px-8 py-4 rounded-2xl border border-slate-600/60 hover:border-slate-500 bg-slate-800/70 hover:bg-slate-700/80 backdrop-blur-md shadow-lg transition-all transform hover:-translate-y-1 text-sm md:text-base">
+                            Masuk
                         </a>
                     @endauth
                 </div>
@@ -488,7 +488,7 @@
 
     {{-- SCRIPT OTOMATIS SLIDER --}}
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
+        document.addEventListener("livewire:navigated", function() {
             const slider = document.getElementById("ganfallSlider");
             const dots = document.querySelectorAll(".ganfall-dot");
             let currentIndex = 0;
@@ -524,7 +524,7 @@
         });
 
         // ANIMASI REVEAL SAAT SCROLL (Intersection Observer)
-        document.addEventListener("DOMContentLoaded", function() {
+        document.addEventListener("livewire:navigated", function() {
             const observerOptions = {
                 root: null,
                 rootMargin: '0px',

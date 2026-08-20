@@ -77,7 +77,7 @@ class PaymentController extends Controller
                         $barberName = $booking->barber?->name ?? '-';
                         $servicesText = $booking->services->pluck('name')->implode(', ');
                         
-                        $invoiceNo = "GNFL0298" . $booking->id;
+                        $invoiceNo = "GNFL0298 - " . $booking->id;
                         
                         $message = "*GANFALL BARBERSHOP*\n\n";
                         $message .= "Halo {$user->name}, pemesanan jadwal Anda telah kami terima.\n\n";

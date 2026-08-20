@@ -31,9 +31,7 @@ new class extends Component {
         $servicesText = $booking->services ? $booking->services->pluck('name')->implode(', ') : '-';
         $customerName = Auth::user()->name;
         $customerPhone = Auth::user()->phone_number;
-        $formattedBookingId = str_pad($booking->id, 2, '0', STR_PAD_LEFT);
-        $monthDay = \Carbon\Carbon::parse($booking->created_at)->format('md');
-        $invoiceNo = "GNFL{$monthDay} - {$formattedBookingId}";
+        $invoiceNo = "GNFL0298 - " . $booking->id;
         
         $message = "*GANFALL BARBERSHOP*\n\n";
         $message .= "Halo {$customerName}, Anda telah melakukan reservasi via web.\n\n";
@@ -166,7 +164,7 @@ new class extends Component {
                         {{-- Top Header: ID & Status --}}
                         <div class="flex justify-between items-start mb-5 border-b border-slate-800/60 pb-5">
                             <div>
-                                <p class="text-[9px] font-black tracking-[0.2em] text-[#FF5A09] uppercase mb-1">GNFL{{ \Carbon\Carbon::parse($booking->created_at)->format('md') }} - {{ str_pad($booking->id, 2, '0', STR_PAD_LEFT) }}</p>
+                                <p class="text-[9px] font-black tracking-[0.2em] text-[#FF5A09] uppercase mb-1">GNFL0298 - {{ $booking->id }}</p>
                                 <p class="text-xs text-slate-500 font-medium">{{ \Carbon\Carbon::parse($booking->created_at)->format('d M Y, H:i') }}</p>
                             </div>
                             <div class="px-2.5 py-1 text-[9px] font-black uppercase tracking-widest rounded-md border {{ $statusColor }}">
