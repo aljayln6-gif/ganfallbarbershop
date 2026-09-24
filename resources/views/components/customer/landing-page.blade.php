@@ -137,7 +137,7 @@
             </div>
             <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">Tempat Terbaik untuk Menemukan Karakter Terbaikmu</h2>
             <p class="text-slate-400 leading-relaxed text-xs sm:text-sm md:text-base font-medium">
-                Kami believe pangkas rambut bukan sekadar rutinitas bulanan, melainkan sebuah pernyataan identitas diri. Di Ganfall Barbershop, setiap potongan disesuaikan dengan kontur wajah dan karakter personalmu demi mendongkrak rasa percaya diri maksimal di aktivitas harian.
+                Kami berkeyakinan pangkas rambut bukan sekadar rutinitas bulanan, melainkan sebuah pernyataan identitas diri. Di Ganfall Barbershop, setiap potongan disesuaikan dengan kontur wajah dan karakter personalmu demi mendongkrak rasa percaya diri maksimal di aktivitas harian.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-left">
                 <div class="p-4 rounded-2xl bg-slate-900/50 border border-slate-900 hover:border-slate-800 transition-all">
@@ -369,7 +369,7 @@
                 ['q' => 'Apakah harus melakukan booking terlebih dahulu?', 'a' => 'Sangat disarankan melakukan booking online lewat web ini agar slot jam kedatanganmu terjamin pasti tanpa perlu mengantre lama di lokasi.'],
                 ['q' => 'Bagaimana jika saya datang terlambat?', 'a' => 'Kami memberikan kompensasi keterlambatan maksimal 10 menit. Jika lewat, slot akan dialihkan ke pelanggan berikutnya demi kenyamanan.'],
                 ['q' => 'Apakah mendukung metode pembayaran non-tunai?', 'a' => 'Tentu! Sistem kami terintegrasi dengan Payment Gateway aman yang melayani pembayaran QRIS Online yang memudahkan Anda melakukan pembayaran secara online.'],
-                ['q' => 'Apakah ada pengembalian dana apabila booking di Cancle?', 'a' => 'Mohon maaf, dana yang sudah dibayarkan untuk booking tidak dapat dikembalikan apabila Anda membatalkan pesanan secara sepihak. Kami menyarankan Anda untuk memastikan kembali jadwal sebelum melakukan pembayaran..']
+                ['q' => 'Apakah ada pengembalian dana apabila booking di Cancel?', 'a' => 'Mohon maaf, dana yang sudah dibayarkan untuk booking tidak dapat dikembalikan apabila Anda membatalkan pesanan secara sepihak. Kami menyarankan Anda untuk memastikan kembali jadwal sebelum melakukan pembayaran..']
             ] as $index => $faq)
                 <div class="reveal delay-{{ ($index % 4 + 1) * 100 }} border border-slate-900 rounded-2xl bg-slate-900/80 backdrop-blur-xs overflow-hidden transition-all duration-300" :class="active === {{ $index }} ? 'border-slate-800 bg-slate-900/95 shadow-xl' : ''">
                     <button class="w-full text-left p-5 md:p-6 font-bold text-slate-200 flex justify-between items-center hover:text-white transition-all focus:outline-none gap-4" @click="active === {{ $index }} ? active = null : active = {{ $index }}">
